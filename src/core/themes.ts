@@ -35,6 +35,18 @@ export const THEMES: Record<string, Theme> = {
     colors: ["#2d6a4f", "#40916c", "#74c69d", "#b7e4c7", "#1b4332", "#95d5b2"],
     background: "#0f1a14",
   },
+  christmas: {
+    name: "Christmas",
+    // Alternates reds, greens and warm accents so neighbouring slices never blend.
+    colors: ["#c1121f", "#1b7a3e", "#f2c14e", "#8b0a1a", "#2f9e5b", "#f6efe0"],
+    background: "#14100f",
+  },
+  winter: {
+    name: "Winter",
+    // Icy blues and frost whites, with a slate and lavender for contrast.
+    colors: ["#1d4e89", "#dceefb", "#5fa8d3", "#3a4a63", "#bcd7ec", "#8e8cc9"],
+    background: "#0b1420",
+  },
   mono: {
     name: "Monochrome",
     colors: ["#f8f9fa", "#343a40", "#adb5bd", "#212529", "#dee2e6", "#495057"],
