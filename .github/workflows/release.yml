@@ -2,7 +2,8 @@
 #   - Push a tag like v0.2.0: builds, then creates a *draft* GitHub Release with the installers
 #     attached. Review it on GitHub and click Publish.
 #   - Run it by hand (Actions > Release > Run workflow): builds and keeps the installers as a
-#     workflow artifact, without making a release.
+#     workflow artifact. Fill in "Attach to release" with a tag (like v0.1.0) to upload the
+#     installers to a release you already made on GitHub instead; its notes are left alone.
 #
 # Repository settings it uses (Settings > Secrets and variables > Actions > Variables):
 #   ANALYTICS_RELAY  The stats relay page, https://spinnr.c10ce.com/t.html. A variable, not a
@@ -13,6 +14,11 @@ on:
   push:
     tags: ["v*.*.*"]
   workflow_dispatch:
+    inputs:
+      attach_to:
+        description: "Attach to release (tag of an existing published release, e.g. v0.1.0; leave empty to just build)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -22,14 +28,16 @@ jobs:
     runs-on: windows-latest
     env:
       VITE_ANALYTICS_RELAY: ${{ vars.ANALYTICS_RELAY }}
+      # The release tag this run is for: the pushed tag, or the one typed into Run workflow.
+      RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.attach_to }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Check the tag matches the app version
-        if: github.ref_type == 'tag'
+        if: env.RELEASE_TAG != ''
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}".TrimStart("v")
+          $tag = $env:RELEASE_TAG.TrimStart("v")
           $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($tag -ne $conf -or $tag -ne $pkg) {
@@ -66,12 +74,22 @@ jobs:
           releaseDraft: true
           prerelease: false
 
+      - name: Build and attach to the existing release
+        if: github.ref_type != 'tag' && inputs.attach_to != ''
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # No releaseName, so this fails rather than creating a release if the tag has none.
+          tagName: ${{ inputs.attach_to }}
+          releaseDraft: false
+
       - name: Build only
-        if: github.ref_type != 'tag'
+        if: github.ref_type != 'tag' && inputs.attach_to == ''
         run: npm run tauri build
 
       - name: Keep the installers
-        if: github.ref_type != 'tag'
+        if: github.ref_type != 'tag' && inputs.attach_to == ''
         uses: actions/upload-artifact@v7
         with:
           name: spinnr-installers

@@ -97,6 +97,8 @@ To publish a version:
 
 To build installers without releasing, run **Release** by hand from the Actions tab; the installers are attached to the run as an artifact.
 
+If you'd rather write the release yourself on GitHub, create it (published) for the tag, then run **Release** by hand with **Attach to release** set to that tag. It builds from the chosen branch and uploads the installers to your release without touching its notes. (Pushing the tag first instead makes the workflow create a draft; don't do both for the same tag.)
+
 One-time setup: in the repository's **Settings → Secrets and variables → Actions → Variables**, add `ANALYTICS_RELAY` = `https://spinnr.c10ce.com/t.html`. Builds are unsigned for now, so Windows shows an "unrecognised publisher" warning; a code-signing certificate would go in secrets later.
 
 ## Known limits (v1)
