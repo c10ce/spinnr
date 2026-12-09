@@ -1,12 +1,13 @@
 // OBS browser-source page: just the wheel and a winner banner, mirroring the
-// desktop app over the local WebSocket. Options come from the URL:
-//   sound=1          play the wheel's sounds here (so OBS can capture them)
+// desktop app over the local WebSocket. Options come from the app's
+// Settings → OBS overlay, live. URL params override them for one source:
+//   sound=1|0        play the wheel's sounds here (so OBS can capture them)
 //   banner=bottom    banner position: bottom | center | top
-//   hide=8           hide the banner after N seconds (default: when closed in the app)
-//   idle=hide        only show the wheel while it's in use
+//   hide=8           hide the banner after N seconds (0: when closed in the app)
+//   idle=hide|show   only show the wheel while it's in use
 //   ws=4777          WebSocket port (only needed in dev; defaults to this page's host)
 
-import type { Wheel } from "../core/types";
+import type { OverlayOptions, Wheel } from "../core/types";
 import type { OverlayMessage, OverlayWheel } from "./protocol";
 import { normalizeWheel } from "../core/defaults";
 import { setAssetSource } from "../core/assets";
@@ -14,13 +15,17 @@ import { audio } from "../audio/audio";
 import { WheelView } from "../wheel/WheelView";
 
 const params = new URLSearchParams(location.search);
-const opts = {
-  sound: params.get("sound") === "1",
-  banner: (["bottom", "center", "top"].includes(params.get("banner") ?? "") ? params.get("banner") : "bottom") as string,
-  hideAfterSec: Number(params.get("hide") ?? 0) || 0,
-  idleHide: params.get("idle") === "hide",
-  wsUrl: params.get("ws") ? `ws://127.0.0.1:${params.get("ws")}/ws` : `ws://${location.host}/ws`,
-};
+const wsUrl = params.get("ws") ? `ws://127.0.0.1:${params.get("ws")}/ws` : `ws://${location.host}/ws`;
+
+/** Only the options given in the URL; these win over the app's settings. */
+const urlOverrides: Partial<OverlayOptions> = {};
+if (params.has("sound")) urlOverrides.sound = params.get("sound") === "1";
+const b = params.get("banner");
+if (b === "bottom" || b === "center" || b === "top") urlOverrides.banner = b;
+if (params.has("hide")) urlOverrides.hideAfterSec = Math.max(0, Number(params.get("hide")) || 0);
+if (params.has("idle")) urlOverrides.idleHide = params.get("idle") === "hide";
+
+let opts: OverlayOptions = { sound: false, banner: "bottom", hideAfterSec: 0, idleHide: false, ...urlOverrides };
 const IDLE_FADE_DELAY_MS = 4000;
 
 // ---- assets arrive over the socket ----------------------------------------
@@ -41,20 +46,26 @@ async function addAsset(id: string, dataUrl: string): Promise<void> {
 // ---- DOM -------------------------------------------------------------------
 const root = document.getElementById("overlay")!;
 const view = new WheelView(normalizeWheel({}));
-audio.muted = !opts.sound;
 
 const stage = document.createElement("div");
 stage.className = "stage";
 stage.append(view.canvas);
 
 const banner = document.createElement("div");
-banner.className = `banner ${opts.banner}`;
 banner.innerHTML = `<div class="banner-inner"><div class="banner-kicker"></div><div class="banner-label"></div></div>`;
 const kicker = banner.querySelector<HTMLElement>(".banner-kicker")!;
 const label = banner.querySelector<HTMLElement>(".banner-label")!;
 
 root.append(stage, banner);
-if (opts.idleHide) root.classList.add("idle");
+
+function applyOptions(next: OverlayOptions): void {
+  const wasIdleHide = opts.idleHide;
+  opts = { ...next, ...urlOverrides };
+  audio.muted = !opts.sound;
+  banner.className = `banner ${opts.banner}${bannerUp ? " show" : ""}`;
+  if (opts.idleHide && !wasIdleHide && !view.isSpinning && !bannerUp) root.classList.add("idle");
+  if (!opts.idleHide) { clearTimeout(idleTimer); root.classList.remove("idle"); }
+}
 
 // ---- state -----------------------------------------------------------------
 let current: Wheel | null = null;
@@ -62,6 +73,8 @@ let pendingState: { wheel: Wheel; rotation: number } | null = null;
 let bannerTimer: number | undefined;
 let idleTimer: number | undefined;
 let bannerUp = false;
+applyOptions(opts);
+if (opts.idleHide) root.classList.add("idle");
 
 function toWheel(w: OverlayWheel): Wheel {
   // The overlay always draws on a transparent background.
@@ -111,6 +124,7 @@ async function handle(msg: OverlayMessage): Promise<void> {
       await addAsset(msg.id, msg.dataUrl);
       break;
     case "state": {
+      if (msg.options) applyOptions(msg.options);
       const wheel = toWheel(msg.wheel);
       if (view.isSpinning) pendingState = { wheel, rotation: msg.rotation };
       else applyState(wheel, msg.rotation);
@@ -148,7 +162,7 @@ let queue = Promise.resolve();
 let retryMs = 500;
 
 function connect(): void {
-  const ws = new WebSocket(opts.wsUrl);
+  const ws = new WebSocket(wsUrl);
   ws.onopen = () => { retryMs = 500; root.classList.remove("offline"); };
   ws.onmessage = (e) => {
     let msg: OverlayMessage;

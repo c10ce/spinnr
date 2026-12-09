@@ -73,7 +73,7 @@ export function overlayBridge(getRotation: () => number): Integration {
     clearTimeout(timer);
     const w = store.wheel;
     sendAssets(w);
-    void publish({ type: "state", wheel: snapshot(w), rotation: getRotation() }, "state");
+    void publish({ type: "state", wheel: snapshot(w), rotation: getRotation(), options: store.state.overlay }, "state");
   };
 
   return {

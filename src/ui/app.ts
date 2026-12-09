@@ -248,10 +248,18 @@ export class App {
       return { ok: true };
     });
 
-    bus.handle("addEntry", ({ label, weight, wheel }) => {
+    bus.handle("addEntry", ({ label, weight, wheel, unique }) => {
       const w = target(wheel);
-      if (!label.trim()) return { ok: false, error: "Empty label" };
-      store.mutate(() => w.entries.push(makeEntry(label.trim(), weight ?? 1)));
+      const clean = label.trim();
+      if (!clean) return { ok: false, error: "Empty label" };
+      const existing = w.entries.find((e) => e.label.toLowerCase() === clean.toLowerCase());
+      if (unique && existing) {
+        if (existing.enabled) return { ok: false, error: "already on the wheel" };
+        // Removed earlier (won or eliminated): put them back rather than duplicating.
+        store.mutate(() => (existing.enabled = true));
+      } else {
+        store.mutate(() => w.entries.push(makeEntry(clean, weight ?? 1)));
+      }
       bus.emit("entries:changed", { wheelId: w.id, count: activeEntries(w.entries).length });
       return { ok: true };
     });

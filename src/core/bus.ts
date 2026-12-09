@@ -7,7 +7,8 @@ import type { SpinPlan } from "../wheel/geometry";
 export interface Commands {
   /** Spin the active wheel, or the named/identified wheel (it becomes active). */
   spin: { wheel?: string };
-  addEntry: { label: string; weight?: number; wheel?: string };
+  /** unique: skip if an entry with this label (any case) is already on the wheel. */
+  addEntry: { label: string; weight?: number; wheel?: string; unique?: boolean };
   removeEntry: { label: string; wheel?: string };
   selectWheel: { wheel: string };
   /** Re-enable all removed/eliminated entries. */

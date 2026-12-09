@@ -1,4 +1,4 @@
-import type { AppState, Wheel } from "./types";
+import type { AppState, OverlayOptions, StreamerbotConfig, Wheel } from "./types";
 import { makeWheel, normalizeWheel } from "./defaults";
 
 const KEY = "spinnr:state";
@@ -15,13 +15,40 @@ export interface MutateOptions {
   structural?: boolean;
 }
 
+export function defaultStreamerbot(): StreamerbotConfig {
+  return {
+    enabled: false,
+    host: "127.0.0.1",
+    port: 8080,
+    password: "",
+    winnerAction: "Spinnr Winner",
+    eliminatedAction: "",
+    spinStartAction: "",
+  };
+}
+
+export function defaultOverlay(): OverlayOptions {
+  // Earlier versions kept these as URL-builder options under their own key.
+  let old: Partial<{ sound: boolean; banner: OverlayOptions["banner"]; hide: number; idleHide: boolean }> = {};
+  try { old = JSON.parse(localStorage.getItem("spinnr:overlay-url-opts") ?? "{}"); } catch { /* ignore */ }
+  return {
+    sound: old.sound ?? false,
+    banner: old.banner ?? "bottom",
+    hideAfterSec: old.hide ?? 0,
+    idleHide: old.idleHide ?? false,
+  };
+}
+
 export type ChangeListener = (structural: boolean) => void;
 
 function initialState(): AppState {
   const wheel = makeWheel("My first wheel", [
     "Pizza", "Tacos", "Sushi", "Burgers", "Curry", "Ramen", "Salad", "Pasta",
   ]);
-  return { version: 1, activeWheelId: wheel.id, wheels: [wheel], ui: { panelOpen: true, tab: "entries", muted: false } };
+  return { version: 1, activeWheelId: wheel.id, wheels: [wheel], ui: { panelOpen: true, tab: "entries", muted: false },
+    integrations: { streamerbot: defaultStreamerbot() },
+    overlay: defaultOverlay(),
+  };
 }
 
 function load(): AppState {
@@ -37,6 +64,10 @@ function load(): AppState {
       parsed.activeWheelId = parsed.wheels[0].id;
     }
     parsed.ui = { ...{ panelOpen: true, tab: "entries" as const, muted: false }, ...(parsed.ui as Partial<AppState["ui"]>) };
+    parsed.integrations = {
+      streamerbot: { ...defaultStreamerbot(), ...parsed.integrations?.streamerbot },
+    };
+    parsed.overlay = { ...defaultOverlay(), ...parsed.overlay };
     return parsed;
   } catch (e) {
     console.error("Could not load saved state; starting fresh", e);
@@ -80,6 +111,18 @@ export class Store {
     fn(this.state);
     this.wheel.updatedAt = Date.now();
     this.changed(structural);
+  }
+
+  /** Change integration settings: no undo snapshot, no panel rebuild. */
+  setIntegrations(fn: (i: AppState["integrations"]) => void): void {
+    fn(this.state.integrations);
+    this.changed(false);
+  }
+
+  /** Change OBS overlay options: no undo snapshot, no panel rebuild. */
+  setOverlay(fn: (o: OverlayOptions) => void): void {
+    fn(this.state.overlay);
+    this.changed(false);
   }
 
   /** Mutate UI-only state: no undo snapshot. */

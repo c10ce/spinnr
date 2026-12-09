@@ -105,9 +105,34 @@ export interface Wheel {
 
 export type PanelTab = "entries" | "settings" | "history";
 
+export interface StreamerbotConfig {
+  enabled: boolean;
+  host: string;
+  port: number;
+  /** Streamer.bot WebSocket server password; empty when auth is off. Stored locally. */
+  password: string;
+  /** Action run on every win, with spinnrWinner / spinnrWheel / ... arguments. Empty = none. */
+  winnerAction: string;
+  /** Action run when each elimination round knocks someone out. Empty = none. */
+  eliminatedAction: string;
+  /** Action run when a spin starts. Empty = none. */
+  spinStartAction: string;
+}
+
+/** How OBS overlays look and behave. Overlays pick these up live; URL params override per source. */
+export interface OverlayOptions {
+  sound: boolean;
+  banner: "bottom" | "center" | "top";
+  /** Seconds before the banner hides on its own; 0 = when the winner popup closes in the app. */
+  hideAfterSec: number;
+  idleHide: boolean;
+}
+
 export interface AppState {
   version: 1;
   activeWheelId: string;
   wheels: Wheel[];
   ui: { panelOpen: boolean; tab: PanelTab; muted: boolean };
+  integrations: { streamerbot: StreamerbotConfig };
+  overlay: OverlayOptions;
 }

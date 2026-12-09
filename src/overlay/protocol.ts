@@ -2,7 +2,7 @@
 // (src-tauri/src/overlay.rs). Messages sent with a `key` are sticky: the
 // server replays the latest one per key to overlays that connect later.
 
-import type { Entry, LookSettings, SoundSettings } from "../core/types";
+import type { Entry, LookSettings, OverlayOptions, SoundSettings } from "../core/types";
 import type { SpinPlan } from "../wheel/geometry";
 
 export interface OverlayWheel {
@@ -15,7 +15,7 @@ export interface OverlayWheel {
 
 export type OverlayMessage =
   /** Current wheel and its resting rotation. Key "state". */
-  | { type: "state"; wheel: OverlayWheel; rotation: number }
+  | { type: "state"; wheel: OverlayWheel; rotation: number; options: OverlayOptions }
   /** An image or sound the wheel references. Key "asset:<id>". */
   | { type: "asset"; id: string; dataUrl: string }
   /** Replay this spin. Carries the entries it was planned against. */
