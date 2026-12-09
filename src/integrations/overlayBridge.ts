@@ -6,7 +6,8 @@ import { store } from "../core/store";
 import { loadAssetBlob } from "../core/assets";
 
 /** True inside the Tauri desktop app (false in a plain browser tab). */
-export const inTauri = "__TAURI_INTERNALS__" in window;
+export { inTauri } from "../core/persist";
+import { inTauri } from "../core/persist";
 
 async function publish(message: OverlayMessage, key?: string): Promise<void> {
   if (!inTauri) return;

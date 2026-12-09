@@ -1,4 +1,5 @@
 mod overlay;
+mod state;
 
 use overlay::{Hub, Status, PORT};
 use serde::Serialize;
@@ -29,6 +30,7 @@ pub fn run() {
     let status = Status::default();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(hub.clone())
         .manage(status.clone())
         .setup(move |app| {
@@ -41,7 +43,13 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![overlay_publish, overlay_info])
+        .invoke_handler(tauri::generate_handler![
+            overlay_publish,
+            overlay_info,
+            state::state_load,
+            state::state_save,
+            state::save_text_file
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Spinnr");
 }

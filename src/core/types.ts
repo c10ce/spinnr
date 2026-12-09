@@ -135,6 +135,8 @@ export interface OverlayOptions {
 }
 
 export interface AppState {
+  /** When this state was last saved (ms since epoch); picks the newer of the file and localStorage. */
+  savedAt?: number;
   version: 1;
   activeWheelId: string;
   wheels: Wheel[];

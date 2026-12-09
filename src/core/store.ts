@@ -1,7 +1,7 @@
 import type { AppState, OverlayOptions, StreamerbotConfig, Wheel } from "./types";
 import { makeWheel, normalizeWheel } from "./defaults";
 
-const KEY = "spinnr:state";
+import { STATE_KEY as KEY, writeStateFile } from "./persist";
 const UNDO_LIMIT = 50;
 
 export interface MutateOptions {
@@ -153,7 +153,10 @@ export class Store {
 
   save(): void {
     try {
-      localStorage.setItem(KEY, JSON.stringify(this.state));
+      this.state.savedAt = Date.now();
+      const json = JSON.stringify(this.state);
+      localStorage.setItem(KEY, json);
+      writeStateFile(json);
     } catch (e) {
       console.error("Save failed", e);
     }

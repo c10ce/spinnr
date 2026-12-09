@@ -1,3 +1,4 @@
+import { inTauri } from "../core/persist";
 type Child = Node | string | number | null | undefined | false;
 type Props = Record<string, unknown>;
 
@@ -34,9 +35,22 @@ export function pickFile(accept: string): Promise<File | null> {
   });
 }
 
-export function download(filename: string, data: string | Blob, type = "application/json"): void {
-  const blob = typeof data === "string" ? new Blob([data], { type }) : data;
-  const url = URL.createObjectURL(blob);
+/**
+ * Save text to a file. The desktop app shows a Save dialog (WebView2 ignores <a download>);
+ * a browser tab downloads it.
+ */
+export async function download(filename: string, data: string, type = "application/json"): Promise<void> {
+  if (inTauri) {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const path = await invoke<string | null>("save_text_file", { filename, contents: data });
+      if (path) toast(`Saved ${path}`, 3500);
+    } catch (e) {
+      toast(`Couldn't save: ${e}`, 4000);
+    }
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([data], { type }));
   const a = h("a", { href: url, download: filename });
   document.body.append(a);
   a.click();
