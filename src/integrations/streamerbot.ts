@@ -123,7 +123,7 @@ class StreamerbotIntegration implements Integration {
       spinnrKind: "win",
       spinnrRemaining: store.wheel.entries.filter((e) => e.enabled).length,
       spinnrTest: true,
-    });
+    }, true);
   }
 
   private applyConfig(): void {
@@ -148,9 +148,13 @@ class StreamerbotIntegration implements Integration {
     this.client.connect();
   }
 
-  private async run(action: string, args: Record<string, unknown>): Promise<void> {
+  /**
+   * Run a Streamer.bot action. Spins skip it quietly while not connected (the status line already
+   * says so); the test button (`manual`) reports it instead.
+   */
+  private async run(action: string, args: Record<string, unknown>, manual = false): Promise<void> {
     if (!this.client?.isReady) {
-      this.log(`Couldn't run “${action}”: not connected`, false);
+      if (manual) throw new Error(this.config.enabled ? "Streamer.bot isn't connected yet" : "Turn on Connect to Streamer.bot first");
       return;
     }
     try {

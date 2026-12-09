@@ -146,3 +146,4 @@ button.danger.armed { background: var(--danger); color: #fff; }
 .privacy-card summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .privacy-card .row { gap: 8px; }
 .privacy-card .row button { flex: 1; }
+.sb-activity[hidden] { display: none; }

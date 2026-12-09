@@ -33,6 +33,8 @@ export function streamerbotSection(): HTMLElement {
       : ["off", "Off"];
     statusEl.className = `sb-status ${cls}`;
     statusEl.textContent = label;
+    // The log only means something while connected (it also lists errors from Streamer.bot).
+    activityEl.hidden = status.state !== "connected" || activity.length === 0;
     activityEl.replaceChildren(...activity.map((a) =>
       h("li", { class: a.ok ? "" : "bad" },
         h("span", { class: "muted small" }, new Date(a.at).toLocaleTimeString()), " ", a.text)));

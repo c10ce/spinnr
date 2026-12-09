@@ -76,6 +76,18 @@ let bannerUp = false;
 applyOptions(opts);
 if (opts.idleHide) root.classList.add("idle");
 
+/** Returns true if the page is reloading. */
+function reloadForNewBuild(build: string): boolean {
+  // Guard against a reload loop if the served page is somehow still the old one.
+  const key = "spinnr-overlay-reloaded-for";
+  if (sessionStorage.getItem(key) === build) return false;
+  sessionStorage.setItem(key, build);
+  const url = new URL(location.href);
+  url.searchParams.set("b", build); // also sidesteps any cached copy of the page
+  location.replace(url.toString());
+  return true;
+}
+
 function toWheel(w: OverlayWheel): Wheel {
   // The overlay always draws on a transparent background.
   return normalizeWheel({
@@ -124,6 +136,9 @@ async function handle(msg: OverlayMessage): Promise<void> {
       await addAsset(msg.id, msg.dataUrl);
       break;
     case "state": {
+      // OBS keeps a browser source's page loaded across app updates. If the app is a newer build,
+      // reload so this page runs the matching code (new themes, drawing, and so on).
+      if (msg.build && msg.build !== __BUILD_ID__ && reloadForNewBuild(msg.build)) return;
       if (msg.options) applyOptions(msg.options);
       const wheel = toWheel(msg.wheel);
       if (view.isSpinning) pendingState = { wheel, rotation: msg.rotation };

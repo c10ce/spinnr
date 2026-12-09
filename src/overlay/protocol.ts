@@ -15,7 +15,7 @@ export interface OverlayWheel {
 
 export type OverlayMessage =
   /** Current wheel and its resting rotation. Key "state". */
-  | { type: "state"; wheel: OverlayWheel; rotation: number; options: OverlayOptions }
+  | { type: "state"; wheel: OverlayWheel; rotation: number; options: OverlayOptions; build?: string }
   /** An image or sound the wheel references. Key "asset:<id>". */
   | { type: "asset"; id: string; dataUrl: string }
   /** Replay this spin. Carries the entries it was planned against. */

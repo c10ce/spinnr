@@ -13,6 +13,9 @@ export default defineConfig({
     watch: { ignored: ["**/src-tauri/**"] },
   },
   envPrefix: ["VITE_", "TAURI_ENV_*"],
+  // Shared by the app and the overlay page from the same build, so an OBS browser source still
+  // running an older overlay can tell it's out of date and reload.
+  define: { __BUILD_ID__: JSON.stringify(String(Date.now())) },
   build: {
     target: "es2022",
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
