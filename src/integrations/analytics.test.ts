@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import relayHtml from "../../site/t.html?raw";
-import { ANALYTICS_AVAILABLE, EVENTS, RELAY_URL, sizeBucket } from "./analyticsEvents";
+import { ANALYTICS_AVAILABLE, EVENTS, RELAY_URL, relayUrl, sizeBucket } from "./analyticsEvents";
 
 describe("analytics", () => {
   it("groups wheel sizes into ranges", () => {
@@ -20,8 +20,13 @@ describe("analytics", () => {
   });
 
   it("is built out unless a relay URL is configured", () => {
-    // Tests run without VITE_ANALYTICS_RELAY, like forks and local builds.
-    expect(RELAY_URL).toBe("");
-    expect(ANALYTICS_AVAILABLE).toBe(false);
+    // Unset (forks, local and dev builds) or malformed means no stats.
+    expect(relayUrl(undefined)).toBe("");
+    expect(relayUrl("  ")).toBe("");
+    expect(relayUrl("http://spinnr.c10ce.com/t.html")).toBe("");
+    expect(relayUrl("https://spinnr.c10ce.com")).toBe("");
+    expect(relayUrl(" https://spinnr.c10ce.com/t.html ")).toBe("https://spinnr.c10ce.com/t.html");
+    // Whatever this run was built with, availability follows it.
+    expect(ANALYTICS_AVAILABLE).toBe(RELAY_URL !== "");
   });
 });

@@ -5,8 +5,14 @@
  * repository variable for official builds, or .env.local). Empty means stats are built out:
  * forks and local builds never report into the official Fathom site.
  */
-export const RELAY_URL: string = (import.meta.env.VITE_ANALYTICS_RELAY ?? "").trim();
-export const ANALYTICS_AVAILABLE = /^https:\/\/[^/]+\/./.test(RELAY_URL);
+export const RELAY_URL: string = relayUrl(import.meta.env.VITE_ANALYTICS_RELAY);
+export const ANALYTICS_AVAILABLE = RELAY_URL !== "";
+
+/** The configured relay, or "" (stats off) unless it's a full https:// page URL. */
+export function relayUrl(raw: string | undefined): string {
+  const url = (raw ?? "").trim();
+  return /^https:\/\/[^/]+\/./.test(url) ? url : "";
+}
 
 /** Keep in step with EVENTS in site/t.html. */
 export const EVENTS = [
