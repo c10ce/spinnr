@@ -44,6 +44,25 @@ describe("layoutLabel", () => {
   });
 });
 
+describe("uneven font scaling", () => {
+  // Like real fonts: shrinking doesn't narrow text quite in proportion (here, a fixed 3px extra).
+  const lumpy: Measure = (text, size) => text.length * size * 0.55 + 3;
+
+  it("shrinks a bit further instead of cutting a label that nearly fits", () => {
+    const l = layoutLabel("Romance Book Review", { ...box, maxWidth: 190 }, "wrap", lumpy);
+    expect(l.lines).toEqual(["Romance Book Review"]);
+    expect(lumpy(l.lines[0], l.size)).toBeLessThanOrEqual(190);
+  });
+
+  it("re-measures wrapped lines too", () => {
+    const l = layoutLabel("Pokemon: Smash or Pass", box, "wrap", lumpy);
+    for (const line of l.lines) {
+      expect(line.endsWith("…")).toBe(false);
+      expect(lumpy(line, l.size)).toBeLessThanOrEqual(box.maxWidth);
+    }
+  });
+});
+
 describe("helpers", () => {
   it("bestSplit balances lines", () => {
     expect(bestSplit("Romance Book Review", 10, measure)).toEqual(["Romance", "Book Review"]);

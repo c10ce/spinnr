@@ -32,7 +32,7 @@ export function layoutLabel(text: string, box: LabelBox, fit: LabelFit, measure:
 
   if (fit === "ellipsis") return { size: baseSize, lines: [ellipsize(text, baseSize, maxWidth, measure)] };
 
-  const shrunk = baseSize * (maxWidth / width);
+  const shrunk = fitSize([text], baseSize * (maxWidth / width), maxWidth, measure);
   const single = (): LabelLayout => {
     const size = Math.max(minSize, shrunk);
     return { size, lines: [ellipsize(text, size, maxWidth, measure)] };
@@ -43,13 +43,25 @@ export function layoutLabel(text: string, box: LabelBox, fit: LabelFit, measure:
   if (!split) return single();
 
   // Two lines have to share the slice's width, so they may start smaller than one line would.
-  let size = Math.min(baseSize, (box.arcHeight * 0.85) / TWO_LINE_HEIGHT);
-  const longest = Math.max(measure(split[0], size), measure(split[1], size));
-  if (longest > maxWidth) size = size * (maxWidth / longest);
+  let size = fitSize(split, Math.min(baseSize, (box.arcHeight * 0.85) / TWO_LINE_HEIGHT), maxWidth, measure);
   // If wrapping doesn't buy a bigger font than one shrunk line, one line reads better.
   if (size <= shrunk) return single();
   size = Math.max(minSize, size);
   return { size, lines: split.map((l) => ellipsize(l, size, maxWidth, measure)) };
+}
+
+/**
+ * Largest size (up to `size`) at which every line fits. Text width doesn't scale exactly with font
+ * size (hinting, rounding, and it differs between browsers such as OBS's), so scale, re-measure,
+ * and repeat rather than trusting one proportional guess.
+ */
+function fitSize(lines: string[], size: number, maxWidth: number, measure: Measure): number {
+  for (let i = 0; i < 4; i++) {
+    const widest = Math.max(...lines.map((l) => measure(l, size)));
+    if (widest <= maxWidth) return size;
+    size *= (maxWidth / widest) * 0.99;
+  }
+  return size;
 }
 
 /** Split at the space that makes the longer of the two lines as short as possible. */
