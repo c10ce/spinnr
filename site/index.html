@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spinnr: a prize wheel for streamers</title>
+  <meta name="description" content="Spinnr is a free Windows prize wheel built for streaming: custom sounds, saved wheels, an OBS overlay, and Streamer.bot chat commands.">
+  <link rel="icon" href="icon.png">
+  <style>
+    :root {
+      --bg: #12141b; --panel: #1b1e28; --panel-2: #242836; --line: #2f3444;
+      --text: #e8eaf1; --muted: #9aa0b2; --accent: #6c8cff; --accent-2: #8f6cff;
+      --radius: 10px; --max: 980px;
+      font-family: system-ui, "Segoe UI", sans-serif; color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; font-size: 16px; }
+    a { color: var(--accent); }
+    a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+    header.top { border-bottom: 1px solid var(--line); }
+    header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
+    .brand img { width: 28px; height: 28px; border-radius: 6px; }
+    nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+    nav a { color: var(--muted); text-decoration: none; }
+    nav a:hover { color: var(--text); }
+
+    .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; padding-top: 64px; padding-bottom: 48px; }
+    .hero h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.1; margin: 0 0 16px; letter-spacing: -0.02em; }
+    .hero p.lead { font-size: 18px; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: var(--radius); font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--panel-2); }
+    .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #fff; }
+    .btn:hover { filter: brightness(1.08); }
+    .small { font-size: 13px; color: var(--muted); }
+    .wheel-art { width: 100%; max-width: 360px; justify-self: center; aspect-ratio: 1; }
+    .wheel-art svg { width: 100%; height: 100%; }
+    .spin { transform-origin: 50% 50%; animation: turn 30s linear infinite; }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+    section { padding: 48px 0; border-top: 1px solid var(--line); }
+    section h2 { font-size: 28px; margin: 0 0 8px; letter-spacing: -0.01em; }
+    section > .wrap > p.intro { color: var(--muted); margin: 0 0 28px; max-width: 42em; }
+    h3 { font-size: 18px; margin: 28px 0 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    ol.steps { padding-left: 22px; }
+    ol.steps li { margin-bottom: 8px; }
+    kbd, code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; }
+    pre { position: relative; background: #0d0f15; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+    pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+    .copy { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); cursor: pointer; }
+    .copy:hover { color: var(--text); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    td code { overflow-wrap: anywhere; }
+    details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 10px; }
+    details summary { cursor: pointer; font-weight: 600; }
+    details p { margin: 10px 0 0; color: var(--muted); }
+    ul.check { list-style: none; padding: 0; }
+    ul.check li { padding-left: 26px; position: relative; margin-bottom: 6px; }
+    ul.check li::before { content: "✓"; position: absolute; left: 0; color: #5fd38d; font-weight: 700; }
+    ul.check li.no::before { content: "✕"; color: #ff7a8a; }
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; padding-top: 32px; }
+      .wheel-art { max-width: 260px; order: -1; }
+      nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#"><img src="icon.png" alt="">Spinnr</a>
+      <nav aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#start">Getting started</a>
+        <a href="#obs">OBS</a>
+        <a href="#streamerbot">Streamer.bot</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>A prize wheel built for streaming</h1>
+        <p class="lead">Spinnr is a free Windows app for giveaways, challenges and chat-picked chaos. Save as many wheels as you like, give each slice its own sound or picture, put the wheel in OBS, and let chat join with a command.</p>
+        <div class="cta">
+          <a class="btn primary" href="downloads/Spinnr_0.1.0_x64-setup.exe">Download for Windows</a>
+          <a class="btn" href="#start">Getting started</a>
+        </div>
+        <p class="small">Version 0.1.0 · Windows 10 and 11 · Free</p>
+      </div>
+      <div class="wheel-art" aria-hidden="true">
+        <svg viewBox="-110 -115 220 225">
+          <g class="spin">
+            <circle r="100" fill="#222"/>
+            <path d="M0 0 L0 -100 A100 100 0 0 1 70.7 -70.7Z" fill="#c1121f"/>
+            <path d="M0 0 L70.7 -70.7 A100 100 0 0 1 100 0Z" fill="#1b7a3e"/>
+            <path d="M0 0 L100 0 A100 100 0 0 1 70.7 70.7Z" fill="#f2c14e"/>
+            <path d="M0 0 L70.7 70.7 A100 100 0 0 1 0 100Z" fill="#6c8cff"/>
+            <path d="M0 0 L0 100 A100 100 0 0 1 -70.7 70.7Z" fill="#8f6cff"/>
+            <path d="M0 0 L-70.7 70.7 A100 100 0 0 1 -100 0Z" fill="#2f9e5b"/>
+            <path d="M0 0 L-100 0 A100 100 0 0 1 -70.7 -70.7Z" fill="#ff7a00"/>
+            <path d="M0 0 L-70.7 -70.7 A100 100 0 0 1 0 -100Z" fill="#00b4d8"/>
+            <circle r="100" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3"/>
+          </g>
+          <circle r="16" fill="#fff"/>
+          <path d="M0 -92 L-9 -110 L9 -110Z" fill="#fff"/>
+        </svg>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <h2>Features</h2>
+        <p class="intro">Everything you'd expect from a wheel, plus the parts that matter on stream.</p>
+        <div class="grid">
+          <div class="card"><h3>Fair spins</h3><p>The winner is picked with secure randomness before the wheel moves, then the animation lands on it. Weights make some entries more likely.</p></div>
+          <div class="card"><h3>Saved wheels</h3><p>Keep a wheel per game, giveaway or event. Paste a list, import a CSV, bulk edit, sort, shuffle, and undo with Ctrl+Z.</p></div>
+          <div class="card"><h3>Sounds</h3><p>Built-in click, spin and winner sounds, or your own. Each entry can have its own win sound, and the clicks speed up and slow down with the wheel.</p></div>
+          <div class="card"><h3>Looks</h3><p>Nine themes including Christmas and Winter, per-entry colours and pictures, image-only slices, a centre logo and three pointer styles.</p></div>
+          <div class="card"><h3>Winners</h3><p>Confetti, a winner banner, read-aloud announcements, and a choice of keeping or removing winners. Elimination mode knocks entries out until one is left.</p></div>
+          <div class="card"><h3>OBS overlay</h3><p>Show just the wheel and the winner banner in OBS as a browser source, mirrored live from the app.</p></div>
+          <div class="card"><h3>Streamer.bot</h3><p>Announce winners in chat, let viewers <code>!join</code> the wheel, and spin from a command or channel points.</p></div>
+          <div class="card"><h3>Your data stays yours</h3><p>Wheels are saved on your PC with daily backups. Anonymous usage stats are off unless you turn them on.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="wrap">
+        <h2>Getting started</h2>
+        <ol class="steps">
+          <li><a href="downloads/Spinnr_0.1.0_x64-setup.exe">Download the installer</a> and run it. Windows may warn that the app is from an unrecognised publisher; choose <strong>More info → Run anyway</strong>.</li>
+          <li>Type entries into the box at the top of <strong>Entries</strong> and press Enter. Add <code>*3</code> after a name to give it three times the chance, like <code>Bob *3</code>.</li>
+          <li>Click the centre of the wheel or the <strong>Spin</strong> button, or press <kbd>Space</kbd>.</li>
+          <li>Use the wheel menu at the top left to switch wheels, and <strong>+ New</strong> to make another. Rename it under <strong>Settings → Wheel</strong>.</li>
+        </ol>
+        <h3>Handy shortcuts</h3>
+        <table>
+          <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>Spin</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd>+<kbd>Z</kbd></th><td>Undo the last change to your wheels</td></tr>
+          <tr><th scope="row"><kbd>F</kbd></th><td>Full screen</td></tr>
+          <tr><th scope="row"><kbd>H</kbd></th><td>Hide or show the side panel</td></tr>
+          <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the winner banner</td></tr>
+        </table>
+        <p class="small">Long names wrap onto two lines automatically. Change that under <strong>Settings → Look → Long labels</strong>.</p>
+      </div>
+    </section>
+
+    <section id="obs">
+      <div class="wrap">
+        <h2>Show the wheel in OBS</h2>
+        <p class="intro">Spinnr runs a small local server that OBS can show as a browser source. It mirrors the app exactly, including the winner.</p>
+        <ol class="steps">
+          <li>Keep Spinnr open.</li>
+          <li>In OBS, add a <strong>Browser</strong> source with this URL, sized 1920×1080 or square:
+            <pre><code>http://127.0.0.1:4777/overlay</code></pre></li>
+          <li>Adjust the banner position and how long it stays up under <strong>Settings → OBS overlay</strong> in Spinnr. Changes apply to OBS straight away.</li>
+        </ol>
+        <p class="small">The overlay is transparent, so only the wheel and banner appear over your scene. To show the wheel only around spins, turn on <strong>Only show the wheel while it's in use</strong>.</p>
+      </div>
+    </section>
+
+    <section id="streamerbot">
+      <div class="wrap">
+        <h2>Streamer.bot</h2>
+        <p class="intro">Spinnr connects to Streamer.bot's WebSocket server. Winners can run a Streamer.bot action, and Streamer.bot actions can add entries or spin the wheel.</p>
+
+        <h3>1. Connect</h3>
+        <ol class="steps">
+          <li>In Streamer.bot, open <strong>Servers/Clients → WebSocket Server</strong>. Make sure it's running and note the port, and the password if authentication is on.</li>
+          <li>In Spinnr, open <strong>Settings → Streamer.bot</strong>, tick <strong>Connect to Streamer.bot</strong>, and enter the port and password.</li>
+          <li>The status should turn green and say <strong>Connected</strong>.</li>
+        </ol>
+
+        <h3>2. Announce winners in chat</h3>
+        <ol class="steps">
+          <li>In Streamer.bot, add an action named <code>Spinnr Winner</code>. It must match <strong>Winner action</strong> in Spinnr.</li>
+          <li>Add a <strong>Twitch → Chat → Send Message</strong> sub-action: <code>🎉 %spinnrWinner% won the %spinnrWheel% wheel!</code></li>
+          <li>In Spinnr, click <strong>Send test winner</strong>. The message should appear in chat.</li>
+        </ol>
+        <table>
+          <tr><th>Argument</th><th>Value</th></tr>
+          <tr><td><code>spinnrWinner</code></td><td>The winning entry's name</td></tr>
+          <tr><td><code>spinnrWheel</code></td><td>The wheel's name</td></tr>
+          <tr><td><code>spinnrKind</code></td><td><code>win</code>, or <code>eliminated</code> for the optional eliminated action</td></tr>
+          <tr><td><code>spinnrRemaining</code></td><td>How many entries are still on the wheel</td></tr>
+          <tr><td><code>spinnrTest</code></td><td><code>True</code> only for <strong>Send test winner</strong></td></tr>
+        </table>
+
+        <h3>3. Let chat join with <code>!join</code></h3>
+        <p>Add an action with a <strong>Core → Commands → Command</strong> trigger for <code>!join</code> and one <strong>Execute C# Code</strong> sub-action. Paste this, click <strong>Find Refs</strong>, then <strong>Save and Compile</strong>:</p>
+<pre><code>using System;
+using Newtonsoft.Json;
+
+public class CPHInline
+{
+    public bool Execute()
+    {
+        string user;
+        if (!CPH.TryGetArg("user", out user) || string.IsNullOrEmpty(user)) return false;
+
+        var command = new
+        {
+            spinnr = "addEntry",
+            label = user,
+            unique = true          // a second !join from the same person is ignored
+            // , wheel = "Giveaway"   // uncomment to add to a specific wheel by name
+        };
+        CPH.WebsocketBroadcastJson(JsonConvert.SerializeObject(command));
+        return true;
+    }
+}</code></pre>
+
+        <h3>4. Spin from chat or channel points</h3>
+        <p>Same steps, with a <code>!spin</code> command limited to moderators, or a channel reward trigger:</p>
+<pre><code>using System;
+
+public class CPHInline
+{
+    public bool Execute()
+    {
+        // Add ,\"wheel\":\"Giveaway\" inside the braces to spin a specific wheel.
+        CPH.WebsocketBroadcastJson("{\"spinnr\":\"spin\"}");
+        return true;
+    }
+}</code></pre>
+
+        <h3>All commands</h3>
+        <p>Send any of these with <code>CPH.WebsocketBroadcastJson(...)</code>. Each accepts an optional <code>wheel</code> (a wheel name, any capitalisation); without it, the active wheel is used.</p>
+        <table>
+          <tr><th>Command</th><th>What it does</th></tr>
+          <tr><td><code>{"spinnr":"spin"}</code></td><td>Spins, unless the wheel is already spinning.</td></tr>
+          <tr><td><code>{"spinnr":"addEntry","label":"Bob"}</code></td><td>Adds an entry. Optional <code>weight</code>, and <code>unique</code> to skip duplicates.</td></tr>
+          <tr><td><code>{"spinnr":"removeEntry","label":"Bob"}</code></td><td>Deletes the entry with that name.</td></tr>
+          <tr><td><code>{"spinnr":"selectWheel","wheel":"Giveaway"}</code></td><td>Switches to that wheel.</td></tr>
+          <tr><td><code>{"spinnr":"restoreEntries"}</code></td><td>Puts removed and eliminated entries back.</td></tr>
+        </table>
+        <p class="small">Spinnr's Streamer.bot settings show the last few commands received and actions run, including any errors.</p>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="wrap">
+        <h2>Privacy</h2>
+        <p class="intro">Spinnr works fully offline. Your wheels are saved on your PC and never uploaded.</p>
+        <p>You can choose to share anonymous usage stats, which helps show how Spinnr is used. It's <strong>off unless you turn it on</strong>, either when Spinnr first asks or later under <strong>Settings → Privacy</strong>, and it stops the moment you turn it off. Stats go to <a href="https://usefathom.com/">Fathom Analytics</a>, which doesn't use cookies.</p>
+        <h3>What's sent when it's on</h3>
+        <ul class="check">
+          <li>That the app was opened, and its version number</li>
+          <li>That a spin happened, and the wheel's size as a range (like 6–10 entries)</li>
+          <li>That a wheel was created</li>
+        </ul>
+        <h3>What's never sent</h3>
+        <ul class="check">
+          <li class="no">Wheel names or entries, including chatters' names added with <code>!join</code></li>
+          <li class="no">Your settings, Streamer.bot details or passwords</li>
+          <li class="no">File names, folders, or any ID for you or your PC</li>
+        </ul>
+        <p class="small">Like any request on the internet, Fathom sees your IP address when stats arrive; Fathom says it doesn't store it. Stats aren't saved up while you're offline.</p>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="wrap">
+        <h2>FAQ</h2>
+        <details>
+          <summary>Where are my wheels saved?</summary>
+          <p>In <code>%APPDATA%\com.c10ce.spinnr\state.json</code>, with a dated backup each day in the <code>backups</code> folder next to it (the last 14 are kept). To restore a backup, close Spinnr and copy it over <code>state.json</code>.</p>
+        </details>
+        <details>
+          <summary>How do I move a wheel to another PC or share it?</summary>
+          <p>Use <strong>Export</strong> on the Entries tab to save the wheel as a <code>.spinnr.json</code> file, then <strong>Import</strong> it on the other PC. Custom sounds and pictures aren't included in exports yet.</p>
+        </details>
+        <details>
+          <summary>Will updating Spinnr keep my wheels?</summary>
+          <p>Yes. Close Spinnr before running a new installer. If you ever uninstall, leave "delete app data" unticked to keep your wheels.</p>
+        </details>
+        <details>
+          <summary>Is the spin really random?</summary>
+          <p>Yes. The winner is chosen with the system's secure random number generator, weighted by each entry's chance, before the wheel starts turning. The animation then lands on that entry.</p>
+        </details>
+        <details>
+          <summary>The OBS source is blank.</summary>
+          <p>Spinnr has to be open for the overlay to work. Check that the URL is exactly <code>http://127.0.0.1:4777/overlay</code>, and look at <strong>Settings → OBS overlay</strong> in Spinnr for any error, such as another program using port 4777.</p>
+        </details>
+        <details>
+          <summary><code>!join</code> doesn't add anyone.</summary>
+          <p>Check that the command and action are enabled in Streamer.bot and that the code compiled, and that Spinnr shows <strong>Connected</strong>. Spinnr's activity list shows whether the command arrived.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">Spinnr is made by c10ce.</div>
+  </footer>
+
+  <script>
+    // Copy buttons on code blocks.
+    for (const pre of document.querySelectorAll("pre")) {
+      const btn = document.createElement("button");
+      btn.className = "copy";
+      btn.type = "button";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(pre.querySelector("code").innerText);
+          btn.textContent = "Copied";
+        } catch {
+          btn.textContent = "Select and copy";
+        }
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      });
+      pre.append(btn);
+    }
+  </script>
+</body>
+</html>

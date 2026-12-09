@@ -66,6 +66,22 @@ An integration implements `Integration` (`src/integrations/index.ts`) and is reg
 
 1. **Global hotkeys**: the Tauri global-shortcut plugin, so you can spin while a game has focus.
 
+## Privacy and usage stats
+
+Anonymous usage stats are **off until the user turns them on** (a first-run card, or Settings → Privacy). When on, the installed app sends only:
+
+- that the app was opened, and its version number
+- that a spin happened, and the wheel's size as a range (1-5, 6-10, 11-25, 26-50, 51+)
+- that a wheel was created
+
+Nothing else is sent: no wheel names, entries (often chatters' usernames), settings or IDs. Development builds only log what they would send.
+
+Events go to Fathom (site `QZWWJPTK`) through `site/t.html`, served at `https://spinnr.c10ce.com/t.html`. The app loads that page in a hidden cross-origin frame and posts it event names, so Fathom's script never runs in the app's own page. The relay forwards only the events it lists; `src/integrations/analytics.test.ts` checks that list matches the app's.
+
+## Website
+
+`site/` is the static site for spinnr.c10ce.com: `index.html` (docs front page), `t.html` (analytics relay) and `icon.png`. Upload the installer to `site/downloads/` with the name the Download button links to. In Fathom, add `spinnr.c10ce.com` to the site's allowed domains.
+
 ## Known limits (v1)
 
 - Custom sounds and images are stored in the app's IndexedDB and aren't included in a wheel's JSON export.
