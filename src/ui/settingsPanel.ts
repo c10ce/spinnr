@@ -5,6 +5,7 @@ import { THEMES } from "../core/themes";
 import { audio } from "../audio/audio";
 import { h, pickFile } from "./dom";
 import { soundPicker } from "./soundPicker";
+import { overlaySection } from "./overlaySection";
 
 const S = () => store.wheel.settings;
 /** Settings edits redraw the wheel but don't rebuild the panel (keeps sliders smooth). */
@@ -127,6 +128,8 @@ export function settingsPanel(): HTMLElement {
         s.look.centerImageId && h("button", { onclick: () => setS((x) => delete x.look.centerImageId, true) }, "Clear"),
       )),
     ),
+
+    overlaySection(),
 
     section("Sound",
       field("Master volume", range(s.sound.masterVolume, 0, 1, 0.05, (v) => { S().sound.masterVolume = v; audio.setMasterVolume(v); }, pct)),

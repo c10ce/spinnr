@@ -21,7 +21,7 @@ function initialState(): AppState {
   const wheel = makeWheel("My first wheel", [
     "Pizza", "Tacos", "Sushi", "Burgers", "Curry", "Ramen", "Salad", "Pasta",
   ]);
-  return { version: 1, activeWheelId: wheel.id, wheels: [wheel], ui: { panelOpen: true, tab: "entries" } };
+  return { version: 1, activeWheelId: wheel.id, wheels: [wheel], ui: { panelOpen: true, tab: "entries", muted: false } };
 }
 
 function load(): AppState {
@@ -36,7 +36,7 @@ function load(): AppState {
     if (!parsed.wheels.some((w) => w.id === parsed.activeWheelId)) {
       parsed.activeWheelId = parsed.wheels[0].id;
     }
-    parsed.ui = { ...{ panelOpen: true, tab: "entries" as const }, ...(parsed.ui as Partial<AppState["ui"]>) };
+    parsed.ui = { ...{ panelOpen: true, tab: "entries" as const, muted: false }, ...(parsed.ui as Partial<AppState["ui"]>) };
     return parsed;
   } catch (e) {
     console.error("Could not load saved state; starting fresh", e);

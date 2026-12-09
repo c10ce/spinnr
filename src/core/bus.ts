@@ -2,6 +2,8 @@
 // integration (Streamer.bot WebSocket, OBS overlay server, chat commands,
 // global hotkeys) talk to the app only through these typed messages.
 
+import type { SpinPlan } from "../wheel/geometry";
+
 export interface Commands {
   /** Spin the active wheel, or the named/identified wheel (it becomes active). */
   spin: { wheel?: string };
@@ -19,6 +21,10 @@ export interface WinnerInfo {
 
 export interface Events {
   "spin:start": { wheelId: string; wheelName: string };
+  /** The exact spin about to play, so mirrors can replay it frame-for-frame. */
+  "spin:planned": { wheelId: string; plan: SpinPlan; targetId: string };
+  /** The winner popup in the app was closed. */
+  "winner:dismissed": { wheelId: string };
   "spin:end": { wheelId: string; wheelName: string; winner: WinnerInfo; kind: "win" | "eliminated" };
   "wheel:selected": { wheelId: string; wheelName: string };
   "entries:changed": { wheelId: string; count: number };

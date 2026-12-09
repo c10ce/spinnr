@@ -16,5 +16,9 @@ export default defineConfig({
   build: {
     target: "es2022",
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    rollupOptions: {
+      // The app window, plus the OBS overlay page served by the Rust side.
+      input: { main: "index.html", overlay: "overlay.html" },
+    },
   },
 });

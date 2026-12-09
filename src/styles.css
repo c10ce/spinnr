@@ -122,3 +122,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { transform: scale(0.85); opacity: 0; } }
+
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+small.error { color: var(--danger); }

@@ -42,6 +42,7 @@ export class App {
     this.view.setWheel(store.wheel);
     this.applyBackground();
     this.root.classList.toggle("panel-closed", !store.state.ui.panelOpen);
+    audio.muted = store.state.ui.muted;
     if (structural) {
       this.renderTopbar();
       this.renderSide();
@@ -70,6 +71,11 @@ export class App {
       h("div", { class: "grow" }),
       h("button", { class: "primary spin-btn", onclick: () => void this.spin(), title: "Spin (Space)" }, "Spin"),
       h("button", { class: "icon-btn", title: "Undo (Ctrl+Z)", disabled: !store.canUndo, onclick: () => store.undo() }, "↶"),
+      h("button", {
+        class: `icon-btn${ui.muted ? " active" : ""}`,
+        title: ui.muted ? "Sounds muted in this window (the OBS overlay can still play them)" : "Mute this window",
+        onclick: () => store.setUi((u) => (u.muted = !u.muted)),
+      }, ui.muted ? "🔇" : "🔊"),
       h("button", { class: "icon-btn", title: "Fullscreen (F)", onclick: () => toggleFullscreen() }, "⛶"),
       h("button", {
         class: "icon-btn", title: ui.panelOpen ? "Hide panel (H)" : "Show panel (H)",
@@ -120,7 +126,8 @@ export class App {
     }
     const token = ++this.runToken;
     bus.emit("spin:start", { wheelId: wheel.id, wheelName: wheel.name });
-    const result = await this.view.spin();
+    const result = await this.view.spin((plan, targetId) =>
+      bus.emit("spin:planned", { wheelId: wheel.id, plan, targetId }));
     if (!result || token !== this.runToken) return !!result;
 
     const { winner } = wheel.settings;
@@ -202,6 +209,11 @@ export class App {
     this.modal.remove();
     this.modal = null;
     this.view.clearHighlight();
+    bus.emit("winner:dismissed", { wheelId: store.wheel.id });
+  }
+
+  get rotation(): number {
+    return this.view.currentRotation;
   }
 
   private onKey(e: KeyboardEvent): void {

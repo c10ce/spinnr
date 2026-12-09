@@ -2,6 +2,7 @@ import type { Entry, Wheel } from "../core/types";
 import { pickWeighted, randomFloat } from "../core/rng";
 import { audio } from "../audio/audio";
 import { computeSlices, mod, planSpin, rotationAt, sliceIndexAt, TAU, type Slice, type SpinPlan } from "./geometry";
+export type { SpinPlan };
 import { drawWheel } from "./renderer";
 
 /** Clicks closer together than this are merged (a fast wheel would otherwise buzz). */
@@ -87,18 +88,44 @@ export class WheelView {
     return Math.hypot(clientX - cx, clientY - cy) <= r;
   }
 
+  get currentRotation(): number {
+    return this.rotation;
+  }
+
+  setRotation(r: number): void {
+    if (this.spinning) return;
+    this.rotation = r;
+    this.requestDraw();
+  }
+
   /**
    * Spin to a winner picked up front with crypto randomness.
+   * `onPlanned` receives the plan before the animation starts, so mirrors
+   * (the OBS overlay) can replay the exact same spin.
    * Resolves when the wheel has stopped, or null if there's nothing to spin.
    */
-  spin(): Promise<SpinResult | null> {
+  spin(onPlanned?: (plan: SpinPlan, targetId: string) => void): Promise<SpinResult | null> {
     if (this.spinning) return Promise.resolve(null);
     this.slices = computeSlices(this.wheel.entries, this.wheel.settings.look.sliceSizing);
     const target = pickWeighted(this.slices, (s) => s.entry.weight);
     if (!target) return Promise.resolve(null);
+    const plan = planSpin(this.rotation, target, this.wheel.settings.spin, randomFloat);
+    onPlanned?.(plan, target.entry.id);
+    return this.animate(plan, target);
+  }
 
-    const { spin, sound } = this.wheel.settings;
-    const plan: SpinPlan = planSpin(this.rotation, target, spin, randomFloat);
+  /** Play back a spin planned elsewhere (used by the overlay). */
+  replay(plan: SpinPlan, targetId: string): Promise<SpinResult | null> {
+    if (this.spinning) return Promise.resolve(null);
+    this.slices = computeSlices(this.wheel.entries, this.wheel.settings.look.sliceSizing);
+    const target = this.slices.find((s) => s.entry.id === targetId);
+    if (!target) return Promise.resolve(null);
+    this.rotation = plan.from;
+    return this.animate(plan, target);
+  }
+
+  private animate(plan: SpinPlan, target: Slice): Promise<SpinResult> {
+    const { sound } = this.wheel.settings;
     this.spinning = true;
     this.highlight = undefined;
 

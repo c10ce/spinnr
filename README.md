@@ -37,6 +37,21 @@ src/integrations/  Integration interface; future Streamer.bot / overlay / hotkey
 src-tauri/      Tauri v2 shell
 ```
 
+## OBS overlay
+
+While the desktop app is running, it serves a page with just the wheel and a winner banner at **http://127.0.0.1:4777/overlay**. Add it to OBS as a **Browser source** (1920×1080, or a square size like 1080×1080). The page replays every spin from the app exactly as it happened, and it updates live as you edit entries or switch wheels.
+
+You can build the URL under **Settings → OBS overlay**, or add these parameters by hand:
+
+| Param | Effect |
+|---|---|
+| `sound=1` | Play the wheel's sounds in the overlay. Tick "Control audio via OBS" on the source, and mute the app window with 🔊 so you don't hear them twice. |
+| `banner=center` / `top` | Banner position (default `bottom`) |
+| `hide=8` | Hide the banner after 8 seconds (by default it stays until you close the winner popup in the app) |
+| `idle=hide` | Only show the wheel while it's in use; it fades out a few seconds after the banner goes away |
+
+How it works: `src-tauri/src/overlay.rs` runs a small HTTP and WebSocket server, bound to 127.0.0.1 only. The app publishes messages to it with the `overlay_publish` command (`src/integrations/overlayBridge.ts`). Messages with a key are "sticky", so an overlay that reloads gets the current wheel and banner right away. The protocol is in `src/overlay/protocol.ts`. In `tauri dev`, `/overlay` redirects to the Vite dev server.
+
 ## Integrations
 
 Everything outside the UI goes through the typed bus in `src/core/bus.ts`:
@@ -46,11 +61,10 @@ Everything outside the UI goes through the typed bus in `src/core/bus.ts`:
 
 You can try it from the devtools console: `await spinnr.bus.exec("spin", { wheel: "My first wheel" })`.
 
-An integration implements `Integration` (`src/integrations/index.ts`) and is registered at startup. Planned:
+An integration implements `Integration` (`src/integrations/index.ts`) and is registered at startup. The OBS overlay bridge is the first one. Planned:
 
 1. **Streamer.bot**: connect to its WebSocket server; run an action on `spin:end` with the winner as arguments; let Streamer.bot actions (chat commands, channel points) call `spin` and `addEntry`.
-2. **OBS overlay**: a local server on the Rust side serving a read-only wheel page for a browser source, mirroring the app's spins.
-3. **Global hotkeys**: the Tauri global-shortcut plugin, so you can spin while a game has focus.
+2. **Global hotkeys**: the Tauri global-shortcut plugin, so you can spin while a game has focus.
 
 ## Known limits (v1)
 

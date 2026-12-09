@@ -56,6 +56,21 @@ export async function listAssets(): Promise<Asset[]> {
   return tx("readonly", (s) => s.getAll() as IDBRequest<Asset[]>);
 }
 
+/**
+ * Where asset bytes come from. The app reads IndexedDB; the OBS overlay runs
+ * on another origin and swaps in assets received over its WebSocket.
+ */
+export type AssetSource = (id: string) => Promise<Blob | undefined>;
+let source: AssetSource = async (id) => (await getAsset(id))?.blob;
+
+export function setAssetSource(s: AssetSource): void {
+  source = s;
+}
+
+export function loadAssetBlob(id: string): Promise<Blob | undefined> {
+  return source(id);
+}
+
 const imageCache = new Map<string, HTMLImageElement | "loading" | "missing">();
 
 /**
@@ -67,12 +82,12 @@ export function getImage(id: string, onReady: () => void): HTMLImageElement | un
   if (cached instanceof HTMLImageElement) return cached;
   if (cached) return undefined;
   imageCache.set(id, "loading");
-  getAsset(id).then((asset) => {
-    if (!asset) { imageCache.set(id, "missing"); return; }
+  loadAssetBlob(id).then((blob) => {
+    if (!blob) { imageCache.set(id, "missing"); return; }
     const img = new Image();
     img.onload = () => { imageCache.set(id, img); onReady(); };
     img.onerror = () => imageCache.set(id, "missing");
-    img.src = URL.createObjectURL(asset.blob);
+    img.src = URL.createObjectURL(blob);
   });
   return undefined;
 }

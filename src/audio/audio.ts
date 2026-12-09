@@ -1,5 +1,5 @@
 import type { BuiltinSound, SoundRef } from "../core/types";
-import { getAsset } from "../core/assets";
+import { loadAssetBlob } from "../core/assets";
 
 // Web Audio engine. Built-in sounds are synthesised (no files to ship);
 // custom sounds are decoded once from IndexedDB and cached as AudioBuffers.
@@ -48,8 +48,11 @@ class AudioEngine {
     if (ref.kind === "asset") void this.buffer(ref.assetId);
   }
 
+  /** Silences this window only (e.g. when the OBS overlay plays the sounds instead). */
+  muted = false;
+
   async play(ref: SoundRef | undefined, opts: PlayOptions = {}): Promise<void> {
-    if (!ref || ref.kind === "none") return;
+    if (!ref || ref.kind === "none" || this.muted) return;
     const volume = opts.volume ?? 1;
     const rate = opts.rate ?? 1;
     if (volume <= 0) return;
@@ -75,8 +78,8 @@ class AudioEngine {
     let p = this.buffers.get(assetId);
     if (!p) {
       const { ctx } = this.ensure();
-      p = getAsset(assetId)
-        .then((a) => (a ? a.blob.arrayBuffer() : null))
+      p = loadAssetBlob(assetId)
+        .then((b) => (b ? b.arrayBuffer() : null))
         .then((ab) => (ab ? ctx.decodeAudioData(ab) : null))
         .catch((e) => { console.warn("Could not decode sound", e); return null; });
       this.buffers.set(assetId, p);

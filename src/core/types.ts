@@ -109,5 +109,5 @@ export interface AppState {
   version: 1;
   activeWheelId: string;
   wheels: Wheel[];
-  ui: { panelOpen: boolean; tab: PanelTab };
+  ui: { panelOpen: boolean; tab: PanelTab; muted: boolean };
 }
