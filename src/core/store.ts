@@ -49,6 +49,7 @@ function initialState(): AppState {
   return { version: STATE_VERSION, activeWheelId: wheel.id, wheels: [wheel], ui: { panelOpen: true, tab: "entries", muted: false },
     integrations: { streamerbot: defaultStreamerbot() },
     overlay: defaultOverlay(),
+    privacy: { analytics: "ask" },
   };
 }
 
@@ -76,6 +77,7 @@ function load(): AppState {
       streamerbot: { ...defaultStreamerbot(), ...parsed.integrations?.streamerbot },
     };
     parsed.overlay = { ...defaultOverlay(), ...parsed.overlay };
+    parsed.privacy = { ...{ analytics: "ask" as const }, ...(parsed.privacy as Partial<AppState["privacy"]>) };
     return parsed;
   } catch (e) {
     console.error("Could not load saved state", e);
@@ -129,6 +131,11 @@ export class Store {
   }
 
   /** Change OBS overlay options: no undo snapshot, no panel rebuild. */
+  setPrivacy(fn: (p: AppState["privacy"]) => void): void {
+    fn(this.state.privacy);
+    this.changed(true);
+  }
+
   setOverlay(fn: (o: OverlayOptions) => void): void {
     fn(this.state.overlay);
     this.changed(false);

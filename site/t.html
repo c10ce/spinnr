@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  Spinnr analytics relay. Host this file on your own site (served at https://spinnr.c10ce.com/t.html).
+
+  The Spinnr desktop app loads this page in a hidden frame, only after the user opts in, and
+  posts it event names. This page is the only place Fathom's script runs, so it never touches
+  the app's own page (which can call into the app's Rust side). It forwards only the fixed events
+  below; anything else is ignored.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Spinnr relay</title>
+  <script src="https://cdn.usefathom.com/script.js" data-site="QZWWJPTK" data-auto="false" defer></script>
+</head>
+<body>
+<script>
+  // The desktop app's page origins (WebView2 uses http://tauri.localhost).
+  const APP_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"];
+  // Keep in step with EVENTS in src/integrations/analytics.ts.
+  const EVENTS = new Set([
+    "Spin", "Wheel created",
+    "Wheel size: 1-5", "Wheel size: 6-10", "Wheel size: 11-25", "Wheel size: 26-50", "Wheel size: 51+",
+  ]);
+  const OPEN_PATH = /^\/app\/[0-9]+\.[0-9]+\.[0-9]+$/;
+
+  const queue = [];
+
+  function send(msg) {
+    if (msg.type === "open" && OPEN_PATH.test(msg.path)) {
+      window.fathom.trackPageview({ url: location.origin + msg.path, referrer: "" });
+    } else if (msg.type === "event" && EVENTS.has(msg.name)) {
+      window.fathom.trackEvent(msg.name);
+    }
+  }
+
+  window.addEventListener("message", (e) => {
+    if (!APP_ORIGINS.includes(e.origin) || !e.data || typeof e.data !== "object") return;
+    if (window.fathom) send(e.data); else if (queue.length < 20) queue.push(e.data);
+  });
+
+  // Tell the app we can take events once Fathom's script has loaded.
+  window.addEventListener("load", () => {
+    if (window.fathom) queue.splice(0).forEach(send);
+    for (const origin of APP_ORIGINS) window.parent.postMessage({ spinnrRelay: "ready" }, origin);
+  });
+</script>
+</body>
+</html>

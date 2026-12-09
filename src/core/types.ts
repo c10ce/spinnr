@@ -143,4 +143,8 @@ export interface AppState {
   ui: { panelOpen: boolean; tab: PanelTab; muted: boolean };
   integrations: { streamerbot: StreamerbotConfig };
   overlay: OverlayOptions;
+  /** "ask" until the user chooses; nothing is sent unless it's "on". */
+  privacy: { analytics: AnalyticsChoice };
 }
+
+export type AnalyticsChoice = "ask" | "on" | "off";

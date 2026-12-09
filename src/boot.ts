@@ -2,14 +2,18 @@ import { App } from "./ui/app";
 import { bus } from "./core/bus";
 import { loadProblem, store } from "./core/store";
 import { toast } from "./ui/dom";
+import { mountPrivacyCard } from "./ui/privacy";
 import { registerIntegration, startIntegrations } from "./integrations";
 import { overlayBridge } from "./integrations/overlayBridge";
 import { streamerbot } from "./integrations/streamerbot";
+import { analytics } from "./integrations/analytics";
 
 const app = new App(document.getElementById("app")!);
 registerIntegration(overlayBridge(() => app.rotation));
 registerIntegration(streamerbot);
+registerIntegration(analytics);
 void startIntegrations(bus);
+mountPrivacyCard();
 
 if (loadProblem) {
   // Saving stays off so the starter wheel can't overwrite what's on disk.
