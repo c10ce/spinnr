@@ -13,9 +13,41 @@ fn dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_data_dir().map_err(|e| e.to_string())
 }
 
+/// Data folders used by earlier builds under a different app identifier, newest first.
+const OLD_IDENTIFIERS: &[&str] = &["dev.spinnr.desktop"];
+
+/// First launch under a new identifier: bring the state file (and its backups) over from the old
+/// folder. The old folder is left as it was.
+fn migrate_from_old_identifier(dir: &PathBuf) {
+    if dir.join("state.json").exists() {
+        return;
+    }
+    let Some(parent) = dir.parent() else { return };
+    for old in OLD_IDENTIFIERS {
+        let old_dir = parent.join(old);
+        let old_state = old_dir.join("state.json");
+        if !old_state.exists() {
+            continue;
+        }
+        if fs::create_dir_all(dir).is_err() || fs::copy(&old_state, dir.join("state.json")).is_err() {
+            return;
+        }
+        if let Ok(entries) = fs::read_dir(old_dir.join("backups")) {
+            let backups = dir.join("backups");
+            let _ = fs::create_dir_all(&backups);
+            for e in entries.flatten() {
+                let _ = fs::copy(e.path(), backups.join(e.file_name()));
+            }
+        }
+        return;
+    }
+}
+
 #[tauri::command]
 pub fn state_load(app: AppHandle) -> Result<Option<String>, String> {
-    let path = dir(&app)?.join("state.json");
+    let dir = dir(&app)?;
+    migrate_from_old_identifier(&dir);
+    let path = dir.join("state.json");
     match fs::read_to_string(&path) {
         Ok(s) => Ok(Some(s)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
