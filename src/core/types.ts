@@ -25,6 +25,8 @@ export interface Entry {
   enabled: boolean;
   color?: string;
   imageId?: string;
+  /** Show only the image on the wheel; the label is still used everywhere else. */
+  imageOnly?: boolean;
   /** Played instead of the wheel's winner sound when this entry wins. */
   winSound?: SoundRef;
 }
@@ -51,8 +53,12 @@ export interface LookSettings {
   pointerColor: string;
   centerImageId?: string;
   showLabels: boolean;
+  /** How labels too long for their slice are fitted. */
+  labelFit: LabelFit;
   fontFamily: string;
 }
+
+export type LabelFit = "wrap" | "shrink" | "ellipsis";
 
 export interface SoundSettings {
   masterVolume: number;

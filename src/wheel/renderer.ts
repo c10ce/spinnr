@@ -2,6 +2,7 @@ import type { LookSettings } from "../core/types";
 import { getImage } from "../core/assets";
 import { textColorFor, themeOf } from "../core/themes";
 import { TAU, type Slice } from "./geometry";
+import { layoutLabel, LINE_OFFSET, type Measure } from "./labels";
 
 export interface DrawOptions {
   rotation: number;
@@ -86,33 +87,49 @@ export function drawWheel(ctx: CanvasRenderingContext2D, w: number, h: number, o
     ctx.translate(cx, cy);
     ctx.rotate(mid);
 
-    let textOuter = r * 0.93;
-    if (img) {
+    const outer = r * 0.93;
+    const inner = hubR + r * 0.05;
+    let textOuter = outer;
+    let showLabel = look.showLabels;
+    if (img && slice.entry.imageOnly) {
+      // Image takes the whole slice: as large as fits, pushed out toward the rim.
+      let size = r * 0.42;
+      let at = outer - size / 2;
+      for (let k = 0; k < 4; k++) {
+        size = Math.min(r * 0.42, outer - inner, span * (at - size / 2) * 0.9);
+        at = outer - size / 2;
+      }
+      if (size > 4) drawSliceImage(ctx, img, at, size);
+      showLabel = false;
+    } else if (img) {
       const imgR = r * 0.8;
       const size = Math.min(r * 0.24, span * imgR * 0.8);
       if (size > 4) {
-        ctx.save();
-        ctx.translate(imgR, 0);
-        ctx.rotate(Math.PI / 2);
-        const scale = size / Math.max(img.width, img.height);
-        ctx.drawImage(img, (-img.width * scale) / 2, (-img.height * scale) / 2, img.width * scale, img.height * scale);
-        ctx.restore();
+        drawSliceImage(ctx, img, imgR, size);
         textOuter = imgR - size / 2 - r * 0.03;
       }
     }
 
-    if (look.showLabels) {
-      const inner = hubR + r * 0.05;
+    if (showLabel) {
       const maxWidth = textOuter - inner;
       // Font size limited by the slice's width at ~60% radius and by the radius itself.
       const arcHeight = span * r * 0.6;
-      const size = Math.max(7, Math.min(r * 0.085, arcHeight * 0.62));
+      const baseSize = Math.max(7, Math.min(r * 0.085, arcHeight * 0.62));
       if (arcHeight > 5 && maxWidth > 10) {
-        ctx.font = `600 ${Math.round(size)}px ${look.fontFamily}`;
+        const font = (px: number) => `600 ${px}px ${look.fontFamily}`;
+        const measure: Measure = (text, px) => { ctx.font = font(px); return ctx.measureText(text).width; };
+        const layout = layoutLabel(slice.entry.label,
+          { baseSize, minSize: Math.max(7, baseSize * 0.55), maxWidth, arcHeight }, look.labelFit ?? "wrap", measure);
+        ctx.font = font(layout.size);
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
         ctx.fillStyle = textColorFor(color);
-        ctx.fillText(fitText(ctx, slice.entry.label, maxWidth), textOuter, 0);
+        if (layout.lines.length === 1) ctx.fillText(layout.lines[0], textOuter, 0);
+        else {
+          const off = layout.size * LINE_OFFSET;
+          ctx.fillText(layout.lines[0], textOuter, -off);
+          ctx.fillText(layout.lines[1], textOuter, off);
+        }
       }
     }
     ctx.restore();
@@ -138,16 +155,13 @@ export function drawWheel(ctx: CanvasRenderingContext2D, w: number, h: number, o
   drawPointer(ctx, cx, cy, r, look);
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  let lo = 0;
-  let hi = text.length;
-  while (lo < hi) {
-    const m = Math.ceil((lo + hi) / 2);
-    if (ctx.measureText(text.slice(0, m) + "…").width <= maxWidth) lo = m;
-    else hi = m - 1;
-  }
-  return lo === 0 ? "" : text.slice(0, lo).trimEnd() + "…";
+function drawSliceImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement, at: number, size: number): void {
+  ctx.save();
+  ctx.translate(at, 0);
+  ctx.rotate(Math.PI / 2);
+  const scale = size / Math.max(img.width, img.height);
+  ctx.drawImage(img, (-img.width * scale) / 2, (-img.height * scale) / 2, img.width * scale, img.height * scale);
+  ctx.restore();
 }
 
 function drawHub(

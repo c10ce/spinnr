@@ -12,6 +12,7 @@ export function defaultSettings(): WheelSettings {
       pointer: "triangle",
       pointerColor: "#ffffff",
       showLabels: true,
+      labelFit: "wrap",
       fontFamily: "system-ui, 'Segoe UI', sans-serif",
     },
     sound: {

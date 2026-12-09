@@ -8,7 +8,7 @@ A customizable prize wheel that runs as a standalone desktop app (Tauri), with a
 - **Weighted entries** (`Bob *3`), shown either as bigger slices or as equal slices with the odds hidden.
 - **After a win**: ask (keep / remove / respin), always keep, or always remove. **Elimination mode** spins until one entry is left.
 - **Sound**: a click every time a slice passes the pointer, with pitch that follows the wheel's speed, plus spin-start and winner sounds. The built-in sounds are synthesized; you can upload your own for any slot. Entries can have their own win sound. Optional text-to-speech announcement.
-- **Look**: 7 themes, per-entry colours and images, center logo, 3 pointer styles, and transparent or chroma-key background for OBS.
+- **Look**: 9 themes (including Christmas and Winter), per-entry colours and images (optionally image-only on the wheel), long labels that wrap to two lines, shrink or cut off, center logo, 3 pointer styles, and transparent or chroma-key background for OBS.
 - **Lists**: multiple saved wheels, bulk text editing, import of .txt/.csv/.json, export to JSON, shuffle, sort, enable/disable, and undo (Ctrl+Z).
 - **History**: per-wheel spin log with win counts and CSV export.
 

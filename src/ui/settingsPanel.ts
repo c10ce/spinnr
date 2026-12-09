@@ -116,7 +116,10 @@ export function settingsPanel(): HTMLElement {
       field("Pointer", select(s.look.pointer, [["triangle", "Triangle"], ["arrow", "Arrow"], ["pin", "Pin"]], (v) => (S().look.pointer = v))),
       field("Pointer colour",
         h("input", { type: "color", value: s.look.pointerColor, oninput: (e: Event) => setS((x) => (x.look.pointerColor = (e.target as HTMLInputElement).value)) })),
-      field("Show labels", toggle(s.look.showLabels, (v) => (S().look.showLabels = v))),
+      field("Show labels", toggle(s.look.showLabels, (v) => (S().look.showLabels = v), true)),
+      s.look.showLabels && field("Long labels", select(s.look.labelFit,
+        [["wrap", "Wrap to two lines"], ["shrink", "Shrink to fit"], ["ellipsis", "Cut off with …"]],
+        (v) => (S().look.labelFit = v))),
       field("Center image", h("div", { class: "row" },
         h("button", {
           onclick: async () => {

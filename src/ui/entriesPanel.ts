@@ -3,7 +3,7 @@ import { store } from "../core/store";
 import { makeEntry, normalizeWheel } from "../core/defaults";
 import { parseCsv, parseLines, formatLines } from "../core/parse";
 import { shuffle } from "../core/rng";
-import { putAsset } from "../core/assets";
+import { loadAssetBlob, putAsset } from "../core/assets";
 import { themeOf } from "../core/themes";
 import { download, h, pickFile, slug, toast } from "./dom";
 import { soundPicker } from "./soundPicker";
@@ -82,6 +82,7 @@ function entryRow(entry: Entry, themeColor: string): HTMLElement {
       title: entry.color ? "Custom colour" : "Theme colour (click to override)",
       onchange: (e: Event) => set((x) => (x.color = (e.target as HTMLInputElement).value), true),
     }),
+    entry.imageId && thumb(entry.imageId, entry.imageOnly),
     h("input", {
       type: "text", class: "grow label", value: entry.label,
       oninput: (e: Event) => set((x) => (x.label = (e.target as HTMLInputElement).value)),
@@ -116,8 +117,15 @@ function entryRow(entry: Entry, themeColor: string): HTMLElement {
             set((x) => (x.imageId = asset.id), true);
           },
         }, entry.imageId ? "Replace" : "Upload"),
-        entry.imageId && h("button", { onclick: () => set((x) => delete x.imageId, true) }, "Clear"),
+        entry.imageId && h("button", { onclick: () => set((x) => { delete x.imageId; delete x.imageOnly; }, true) }, "Clear"),
       ),
+    ),
+    entry.imageId && h("label", { class: "inline" },
+      h("input", {
+        type: "checkbox", checked: !!entry.imageOnly,
+        onchange: (e: Event) => set((x) => { if ((e.target as HTMLInputElement).checked) x.imageOnly = true; else delete x.imageOnly; }, true),
+      }),
+      h("span", {}, "Image only on the wheel", h("small", { class: "muted" }, " (name still used for the banner, history and Streamer.bot)")),
     ),
     h("label", {}, "Win sound",
       soundPicker(entry.winSound, "winner", (ref) => set((x) => { if (ref) x.winSound = ref; else delete x.winSound; }, true),
@@ -179,4 +187,16 @@ async function importEntries(): Promise<void> {
 function exportWheel(): void {
   const w = store.wheel;
   download(`${slug(w.name)}.spinnr.json`, JSON.stringify(w, null, 2));
+}
+
+const thumbUrls = new Map<string, Promise<string | undefined>>();
+
+/** Small preview of an entry's image; outlined when the slice shows the image instead of the name. */
+function thumb(imageId: string, imageOnly?: boolean): HTMLElement {
+  const img = h("img", { class: `entry-thumb${imageOnly ? " image-only" : ""}`, alt: "", title: imageOnly ? "Image only on the wheel" : "Has an image" });
+  if (!thumbUrls.has(imageId)) {
+    thumbUrls.set(imageId, loadAssetBlob(imageId).then((b) => (b ? URL.createObjectURL(b) : undefined)));
+  }
+  thumbUrls.get(imageId)!.then((url) => { if (url) img.src = url; else img.remove(); });
+  return img;
 }
