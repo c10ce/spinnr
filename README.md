@@ -1,6 +1,6 @@
 # Spinnr
 
-A customizable prize wheel that runs as a standalone desktop app (Tauri), built to plug into stream tooling like Streamer.bot later.
+A customizable prize wheel that runs as a standalone desktop app (Tauri), with an OBS overlay and Streamer.bot integration.
 
 ## Features
 
@@ -33,7 +33,8 @@ src/core/       data model, store (localStorage + undo), assets (IndexedDB), RNG
 src/wheel/      geometry + spin planning (pure, tested), canvas renderer, WheelView animation
 src/audio/      Web Audio engine: synthesized built-ins, custom files
 src/ui/         app shell, entries/settings/history panels, winner popup, confetti
-src/integrations/  Integration interface; future Streamer.bot / overlay / hotkey integrations
+src/integrations/  Integration interface, OBS overlay bridge, Streamer.bot client
+src/overlay/    OBS browser-source page and its message protocol
 src-tauri/      Tauri v2 shell
 ```
 
