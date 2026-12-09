@@ -13,7 +13,7 @@ export function historyPanel(): HTMLElement {
   const exportCsv = () => {
     const rows = ["time,label,result", ...wheel.history.map((x) =>
       [new Date(x.at).toISOString(), csvEscape(x.label), x.kind].join(","))];
-    download(`${slug(wheel.name)}-history.csv`, rows.join("\n"), "text/csv");
+    void download(`${slug(wheel.name)}-history.csv`, rows.join("\n"), "text/csv");
   };
 
   return h("div", { class: "panel-body" },

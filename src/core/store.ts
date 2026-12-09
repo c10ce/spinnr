@@ -2,6 +2,7 @@ import type { AppState, OverlayOptions, StreamerbotConfig, Wheel } from "./types
 import { makeWheel, normalizeWheel } from "./defaults";
 
 import { STATE_KEY as KEY, writeStateFile } from "./persist";
+import { migrateState, STATE_VERSION } from "./migrate";
 const UNDO_LIMIT = 50;
 
 export interface MutateOptions {
@@ -45,18 +46,25 @@ function initialState(): AppState {
   const wheel = makeWheel("My first wheel", [
     "Pizza", "Tacos", "Sushi", "Burgers", "Curry", "Ramen", "Salad", "Pasta",
   ]);
-  return { version: 1, activeWheelId: wheel.id, wheels: [wheel], ui: { panelOpen: true, tab: "entries", muted: false },
+  return { version: STATE_VERSION, activeWheelId: wheel.id, wheels: [wheel], ui: { panelOpen: true, tab: "entries", muted: false },
     integrations: { streamerbot: defaultStreamerbot() },
     overlay: defaultOverlay(),
   };
 }
 
+/**
+ * Set when saved data exists but couldn't be read (corrupt, or from a newer Spinnr). Saving is then
+ * switched off so the starter wheel never overwrites it.
+ */
+export let loadProblem: string | null = null;
+
 function load(): AppState {
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(KEY);
+    raw = localStorage.getItem(KEY);
     if (!raw) return initialState();
-    const parsed = JSON.parse(raw) as AppState;
-    if (parsed.version !== 1 || !Array.isArray(parsed.wheels) || parsed.wheels.length === 0) {
+    const parsed = migrateState(JSON.parse(raw)) as unknown as AppState;
+    if (!Array.isArray(parsed.wheels) || parsed.wheels.length === 0) {
       return initialState();
     }
     parsed.wheels = parsed.wheels.map(normalizeWheel);
@@ -70,7 +78,8 @@ function load(): AppState {
     parsed.overlay = { ...defaultOverlay(), ...parsed.overlay };
     return parsed;
   } catch (e) {
-    console.error("Could not load saved state; starting fresh", e);
+    console.error("Could not load saved state", e);
+    if (raw) loadProblem = e instanceof Error ? e.message : String(e);
     return initialState();
   }
 }
@@ -152,6 +161,7 @@ export class Store {
   }
 
   save(): void {
+    if (loadProblem) return; // never overwrite saved data we couldn't read
     try {
       this.state.savedAt = Date.now();
       const json = JSON.stringify(this.state);

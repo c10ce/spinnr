@@ -1,6 +1,7 @@
-import type { Entry } from "../core/types";
+import type { Entry, Wheel } from "../core/types";
 import { store } from "../core/store";
-import { makeEntry, normalizeWheel } from "../core/defaults";
+import { makeEntry, normalizeWheel, uniqueName } from "../core/defaults";
+import { TooNewError, unwrapWheelExport, wrapWheelExport } from "../core/migrate";
 import { parseCsv, parseLines, formatLines } from "../core/parse";
 import { shuffle } from "../core/rng";
 import { loadAssetBlob, putAsset } from "../core/assets";
@@ -170,12 +171,13 @@ async function importEntries(): Promise<void> {
   const text = await file.text();
   if (file.name.toLowerCase().endsWith(".json")) {
     try {
-      const data = JSON.parse(text);
+      const data = unwrapWheelExport(JSON.parse(text)) as Partial<Wheel>;
       const wheel = normalizeWheel({ ...data, id: undefined });
+      wheel.name = uniqueName(wheel.name, store.state.wheels.map((w) => w.name));
       store.mutate((s) => { s.wheels.push(wheel); s.activeWheelId = wheel.id; });
       toast(`Imported wheel “${wheel.name}”`);
-    } catch {
-      toast("That JSON file isn't a Spinnr wheel");
+    } catch (e) {
+      toast(e instanceof TooNewError ? e.message : "That JSON file isn't a Spinnr wheel", 5000);
     }
     return;
   }
@@ -186,7 +188,7 @@ async function importEntries(): Promise<void> {
 
 function exportWheel(): void {
   const w = store.wheel;
-  download(`${slug(w.name)}.spinnr.json`, JSON.stringify(w, null, 2));
+  void download(`${slug(w.name)}.spinnr.json`, JSON.stringify(wrapWheelExport(w), null, 2));
 }
 
 const thumbUrls = new Map<string, Promise<string | undefined>>();

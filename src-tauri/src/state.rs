@@ -33,6 +33,13 @@ pub fn state_save(app: AppHandle, json: String) -> Result<(), String> {
     let dir = dir(&app)?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join("state.json");
+    // An older Spinnr must not overwrite state saved by a newer one.
+    let version = |v: &serde_json::Value| v.get("version").and_then(|v| v.as_u64()).unwrap_or(1);
+    if let Some(existing) = fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()) {
+        if version(&existing) > version(&parsed) {
+            return Err(format!("state.json is format {}, newer than this Spinnr's {}", version(&existing), version(&parsed)));
+        }
+    }
     if path.exists() {
         backup(&dir, &path);
     }
