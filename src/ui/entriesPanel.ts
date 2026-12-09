@@ -107,7 +107,7 @@ function entryRow(entry: Entry, themeColor: string): HTMLElement {
   if (!open) return row;
 
   const details = h("div", { class: "entry-details" },
-    h("label", {}, "Image",
+    h("div", { class: "group" }, h("span", {}, "Image"),
       h("div", { class: "row" },
         h("button", {
           onclick: async () => {
@@ -127,7 +127,7 @@ function entryRow(entry: Entry, themeColor: string): HTMLElement {
       }),
       h("span", { class: "stack" }, "Image only on the wheel", h("small", { class: "muted" }, "Name still used for the banner, history, etc.")),
     ),
-    h("label", {}, "Win sound",
+    h("div", { class: "group" }, h("span", {}, "Win sound"),
       soundPicker(entry.winSound, "winner", (ref) => set((x) => { if (ref) x.winSound = ref; else delete x.winSound; }, true),
         { allowDefault: true }),
     ),

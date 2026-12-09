@@ -87,7 +87,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .swatch::-webkit-color-swatch-wrapper { padding: 2px; }
 .swatch::-webkit-color-swatch { border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); }
 .entry-details { margin: 2px 0 8px 58px; padding: 8px; background: var(--panel-2); border-radius: var(--radius); display: flex; flex-direction: column; gap: 8px; }
-.entry-details label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.entry-details label, .entry-details .group { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 
 .bulk-wrap { display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .bulk { flex: 1; min-height: 300px; resize: vertical; font-family: ui-monospace, Consolas, monospace; line-height: 1.5; }

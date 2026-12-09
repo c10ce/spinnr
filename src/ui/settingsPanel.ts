@@ -18,7 +18,10 @@ function section(title: string, ...fields: (HTMLElement | false)[]): HTMLElement
 }
 
 function field(label: string, control: HTMLElement, hint?: string): HTMLElement {
-  return h("label", { class: "field" }, h("span", {}, label), control, hint && h("small", { class: "muted" }, hint));
+  // Only wrap single form controls in a <label>: a label containing buttons makes the browser
+  // hover (and click) its first button whenever any part of the label is hovered.
+  const single = control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement;
+  return h(single ? "label" : "div", { class: "field" }, h("span", {}, label), control, hint && h("small", { class: "muted" }, hint));
 }
 
 function toggle(value: boolean, onChange: (v: boolean) => void, structural = false): HTMLElement {
