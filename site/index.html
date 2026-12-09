@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spinnr: a prize wheel for streamers</title>
-  <meta name="description" content="Spinnr is a free Windows prize wheel built for streaming: custom sounds, saved wheels, an OBS overlay, and Streamer.bot chat commands.">
+  <meta name="description" content="Spinnr is a free prize wheel app for Windows, macOS and Linux, built for streaming: custom sounds, saved wheels, an OBS overlay, and Streamer.bot chat commands.">
   <link rel="icon" href="icon.png">
   <style>
     :root {
@@ -93,12 +93,18 @@
     <div class="wrap hero">
       <div>
         <h1>A prize wheel built for streaming</h1>
-        <p class="lead">Spinnr is a free Windows app for giveaways, challenges and chat-picked chaos. Save as many wheels as you like, give each slice its own sound or picture, put the wheel in OBS, and let chat join with a command.</p>
+        <p class="lead">Spinnr is a free desktop app for giveaways, challenges and chat-picked chaos. Save as many wheels as you like, give each slice its own sound or picture, put the wheel in OBS, and let chat join with a command.</p>
         <div class="cta">
-          <a class="btn primary" href="downloads/Spinnr_0.1.0_x64-setup.exe">Download for Windows</a>
+          <a class="btn primary" id="dl-primary" href="https://github.com/c10ce/spinnr/releases/latest">Download Spinnr</a>
           <a class="btn" href="#start">Getting started</a>
         </div>
-        <p class="small">Version 0.1.0 · Windows 10 and 11 · Free</p>
+        <p class="small downloads">
+          <span id="dl-version">Latest release</span> ·
+          <a data-os="windows" href="https://github.com/c10ce/spinnr/releases/latest">Windows</a> ·
+          <a data-os="mac" href="https://github.com/c10ce/spinnr/releases/latest">macOS</a> ·
+          <a data-os="linux" href="https://github.com/c10ce/spinnr/releases/latest">Linux</a> ·
+          <a href="https://github.com/c10ce/spinnr/releases">All releases</a>
+        </p>
       </div>
       <div class="wheel-art" aria-hidden="true">
         <svg viewBox="-110 -115 220 225">
@@ -141,7 +147,13 @@
       <div class="wrap">
         <h2>Getting started</h2>
         <ol class="steps">
-          <li><a href="downloads/Spinnr_0.1.0_x64-setup.exe">Download the installer</a> and run it. Windows may warn that the app is from an unrecognised publisher; choose <strong>More info → Run anyway</strong>.</li>
+          <li><a href="https://github.com/c10ce/spinnr/releases/latest">Download the installer</a> for your system and run it.
+            <ul>
+              <li><strong>Windows:</strong> the <code>-setup.exe</code>. If Windows warns about an unrecognised publisher, choose <strong>More info → Run anyway</strong>.</li>
+              <li><strong>macOS:</strong> the <code>.dmg</code> (Apple Silicon and Intel). Drag Spinnr to Applications. The first time, macOS may refuse to open it because it isn't notarised yet: go to <strong>System Settings → Privacy &amp; Security</strong> and choose <strong>Open Anyway</strong>.</li>
+              <li><strong>Linux:</strong> the <code>.AppImage</code> (mark it executable, then run it), or the <code>.deb</code> / <code>.rpm</code> for your distribution.</li>
+            </ul>
+          </li>
           <li>Type entries into the box at the top of <strong>Entries</strong> and press Enter. Add <code>*3</code> after a name to give it three times the chance, like <code>Bob *3</code>.</li>
           <li>Click the centre of the wheel or the <strong>Spin</strong> button, or press <kbd>Space</kbd>.</li>
           <li>Use the wheel menu at the top left to switch wheels, and <strong>+ New</strong> to make another. Rename it under <strong>Settings → Wheel</strong>.</li>
@@ -175,7 +187,7 @@
     <section id="streamerbot">
       <div class="wrap">
         <h2>Streamer.bot</h2>
-        <p class="intro">Spinnr connects to Streamer.bot's WebSocket server. Winners can run a Streamer.bot action, and Streamer.bot actions can add entries or spin the wheel.</p>
+        <p class="intro">Spinnr connects to Streamer.bot's WebSocket server. Streamer.bot itself runs on Windows; on a Mac or Linux PC, set Spinnr's host to the Windows PC running Streamer.bot. Winners can run a Streamer.bot action, and Streamer.bot actions can add entries or spin the wheel.</p>
 
         <h3>1. Connect</h3>
         <ol class="steps">
@@ -277,7 +289,10 @@ public class CPHInline
         <h2>FAQ</h2>
         <details>
           <summary>Where are my wheels saved?</summary>
-          <p>In <code>%APPDATA%\com.c10ce.spinnr\state.json</code>, with a dated backup each day in the <code>backups</code> folder next to it (the last 14 are kept). To restore a backup, close Spinnr and copy it over <code>state.json</code>.</p>
+          <p>In a <code>state.json</code> file, with a dated backup each day in the <code>backups</code> folder next to it (the last 14 are kept). To restore a backup, close Spinnr and copy it over <code>state.json</code>. The folder is:</p>
+          <p><strong>Windows:</strong> <code>%APPDATA%\com.c10ce.spinnr</code><br>
+             <strong>macOS:</strong> <code>~/Library/Application Support/com.c10ce.spinnr</code><br>
+             <strong>Linux:</strong> <code>~/.local/share/com.c10ce.spinnr</code></p>
         </details>
         <details>
           <summary>How do I move a wheel to another PC or share it?</summary>
@@ -308,6 +323,34 @@ public class CPHInline
   </footer>
 
   <script>
+    // Point the download links straight at the latest release's files. Without JavaScript, or if
+    // GitHub's API can't be reached, they still go to the latest release page.
+    (async () => {
+      const ua = navigator.userAgent;
+      const os = /Windows/i.test(ua) ? "windows" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? "linux" : null;
+      const label = { windows: "Download for Windows", mac: "Download for macOS", linux: "Download for Linux" };
+      const pick = {
+        windows: (n) => /-setup\.exe$/i.test(n),
+        mac: (n) => /\.dmg$/i.test(n),
+        linux: (n) => /\.AppImage$/i.test(n),
+      };
+      const primary = document.getElementById("dl-primary");
+      if (os) primary.textContent = label[os];
+      try {
+        const res = await fetch("https://api.github.com/repos/c10ce/spinnr/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
+        if (!res.ok) return;
+        const release = await res.json();
+        document.getElementById("dl-version").textContent = `Version ${release.tag_name.replace(/^v/, "")}`;
+        for (const link of document.querySelectorAll("[data-os]")) {
+          const asset = release.assets.find((a) => pick[link.dataset.os](a.name));
+          if (asset) link.href = asset.browser_download_url;
+          else link.removeAttribute("data-os"); // not built for this release: keep the release page
+        }
+        const mine = os && release.assets.find((a) => pick[os](a.name));
+        if (mine) primary.href = mine.browser_download_url;
+      } catch { /* offline or rate-limited: links stay on the release page */ }
+    })();
+
     // Copy buttons on code blocks.
     for (const pre of document.querySelectorAll("pre")) {
       const btn = document.createElement("button");

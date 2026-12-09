@@ -1,9 +1,14 @@
-# Builds the Windows installers.
-#   - Push a tag like v0.2.0: builds, then creates a *draft* GitHub Release with the installers
-#     attached. Review it on GitHub and click Publish.
-#   - Run it by hand (Actions > Release > Run workflow): builds and keeps the installers as a
-#     workflow artifact. Fill in "Attach to release" with a tag (like v0.1.0) to upload the
-#     installers to a release you already made on GitHub instead; its notes are left alone.
+# Builds Spinnr for Windows, macOS and Linux.
+#   - Push a tag like v0.2.0: builds all three, then creates a *draft* GitHub Release with every
+#     installer attached. Review it on GitHub and click Publish.
+#   - Run it by hand (Actions > Release > Run workflow): builds and keeps the installers as
+#     workflow artifacts. Fill in "Attach to release" with a tag (like v0.1.0) to upload them to a
+#     release you already made on GitHub instead; its notes are left alone.
+#
+# Outputs per platform:
+#   Windows  NSIS setup .exe and .msi
+#   macOS    universal .dmg (Apple Silicon and Intel) and .app.tar.gz; unsigned for now
+#   Linux    .AppImage, .deb and .rpm (built on Ubuntu 22.04 for older-glibc compatibility)
 #
 # Repository settings it uses (Settings > Secrets and variables > Actions > Variables):
 #   ANALYTICS_RELAY  The stats relay page, https://spinnr.c10ce.com/t.html. A variable, not a
@@ -24,26 +29,89 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  # Works out which release (if any) this run uploads to, so the three builds share one release
+  # instead of racing to create it.
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
     env:
-      VITE_ANALYTICS_RELAY: ${{ vars.ANALYTICS_RELAY }}
-      # The release tag this run is for: the pushed tag, or the one typed into Run workflow.
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.attach_to }}
+      PUSHED_TAG: ${{ github.ref_type == 'tag' }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Check the tag matches the app version
         if: env.RELEASE_TAG != ''
-        shell: pwsh
         run: |
-          $tag = $env:RELEASE_TAG.TrimStart("v")
-          $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($tag -ne $conf -or $tag -ne $pkg) {
-            Write-Error "Tag v$tag doesn't match tauri.conf.json ($conf) and package.json ($pkg). Bump both, commit, then tag."
+          tag="${RELEASE_TAG#v}"
+          conf=$(jq -r .version src-tauri/tauri.conf.json)
+          pkg=$(jq -r .version package.json)
+          if [ "$tag" != "$conf" ] || [ "$tag" != "$pkg" ]; then
+            echo "::error::Tag v$tag doesn't match tauri.conf.json ($conf) and package.json ($pkg). Bump both, commit, then tag."
             exit 1
-          }
+          fi
+
+      - name: Find or create the release
+        id: release
+        if: env.RELEASE_TAG != ''
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+                 --jq ".[] | select(.tag_name == \"$RELEASE_TAG\") | .id" | head -n1)
+          if [ -z "$id" ]; then
+            if [ "$PUSHED_TAG" != "true" ]; then
+              echo "::error::No release exists for $RELEASE_TAG. Create it on GitHub first, or leave Attach to release empty."
+              exit 1
+            fi
+            cat > notes.md <<'NOTES'
+          Download the installer for your system below, then run it. Close Spinnr first if it's open; your wheels are kept.
+
+          - **Windows:** the `-setup.exe` (or the `.msi`). If Windows says the publisher is unrecognised, choose More info > Run anyway.
+          - **macOS:** the `.dmg` (works on Apple Silicon and Intel). The app isn't notarised yet: the first time, open it, then go to System Settings > Privacy & Security and choose Open Anyway.
+          - **Linux:** the `.AppImage` (make it executable, then run it), or the `.deb` / `.rpm` for your distribution.
+          NOTES
+            id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$RELEASE_TAG" -f name="Spinnr $RELEASE_TAG" -F draft=true -F body=@notes.md --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ""
+            bundles: |
+              src-tauri/target/release/bundle/nsis/*.exe
+              src-tauri/target/release/bundle/msi/*.msi
+          - name: macOS
+            os: macos-latest
+            args: --target universal-apple-darwin
+            bundles: |
+              src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+              src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
+          - name: Linux
+            os: ubuntu-22.04
+            args: ""
+            bundles: |
+              src-tauri/target/release/bundle/appimage/*.AppImage
+              src-tauri/target/release/bundle/deb/*.deb
+              src-tauri/target/release/bundle/rpm/*.rpm
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    env:
+      VITE_ANALYTICS_RELAY: ${{ vars.ANALYTICS_RELAY }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - uses: actions/setup-node@v7
         with:
@@ -51,6 +119,9 @@ jobs:
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          # macOS builds one universal app from both architectures.
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -59,40 +130,23 @@ jobs:
       - run: npm ci
       - run: npm test
 
-      - name: Build and draft the release
-        if: github.ref_type == 'tag'
+      - name: Build and upload to the release
+        if: needs.prepare.outputs.release_id != ''
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: Spinnr ${{ github.ref_name }}
-          releaseBody: |
-            Download the **-setup.exe** installer below (or the .msi), then run it. Close Spinnr first if it's open; your wheels are kept.
-
-            Windows may say the publisher is unrecognised: choose More info > Run anyway.
-          releaseDraft: true
-          prerelease: false
-
-      - name: Build and attach to the existing release
-        if: github.ref_type != 'tag' && inputs.attach_to != ''
-        uses: tauri-apps/tauri-action@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          # No releaseName, so this fails rather than creating a release if the tag has none.
-          tagName: ${{ inputs.attach_to }}
-          releaseDraft: false
+          releaseId: ${{ needs.prepare.outputs.release_id }}
+          args: ${{ matrix.args }}
 
       - name: Build only
-        if: github.ref_type != 'tag' && inputs.attach_to == ''
-        run: npm run tauri build
+        if: needs.prepare.outputs.release_id == ''
+        run: npm run tauri build -- ${{ matrix.args }}
 
       - name: Keep the installers
-        if: github.ref_type != 'tag' && inputs.attach_to == ''
+        if: needs.prepare.outputs.release_id == ''
         uses: actions/upload-artifact@v7
         with:
-          name: spinnr-installers
-          path: |
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/msi/*.msi
+          name: spinnr-${{ matrix.name }}
+          path: ${{ matrix.bundles }}
+          if-no-files-found: error

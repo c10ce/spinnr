@@ -80,14 +80,14 @@ Events go to Fathom (site `QZWWJPTK`) through `site/t.html`, served at `https://
 
 ## Website
 
-`site/` is the static site for spinnr.c10ce.com: `index.html` (docs front page), `t.html` (analytics relay) and `icon.png`. Upload the installer to `site/downloads/` with the name the Download button links to. In Fathom, add `spinnr.c10ce.com` to the site's allowed domains.
+`site/` is the static site for spinnr.c10ce.com: `index.html` (docs front page), `t.html` (analytics relay) and `icon.png`. The download links fetch the latest GitHub release and link its files directly (falling back to the releases page), so there's nothing to upload per version. In Fathom, add `spinnr.c10ce.com` to the site's allowed domains.
 
 ## Releasing
 
 GitHub Actions does the builds (`.github/workflows/`):
 
 - **Checks** (`ci.yml`) type-checks and runs the tests on every push to `main` and every pull request.
-- **Release** (`release.yml`) builds the Windows installers.
+- **Release** (`release.yml`) builds Windows (setup .exe, .msi), macOS (universal .dmg for Apple Silicon and Intel) and Linux (.AppImage, .deb, .rpm) in parallel, and uploads them all to one release.
 
 To publish a version:
 
@@ -99,7 +99,7 @@ To build installers without releasing, run **Release** by hand from the Actions 
 
 If you'd rather write the release yourself on GitHub, create it (published) for the tag, then run **Release** by hand with **Attach to release** set to that tag. It builds from the chosen branch and uploads the installers to your release without touching its notes. (Pushing the tag first instead makes the workflow create a draft; don't do both for the same tag.)
 
-One-time setup: in the repository's **Settings → Secrets and variables → Actions → Variables**, add `ANALYTICS_RELAY` = `https://spinnr.c10ce.com/t.html`. Builds are unsigned for now, so Windows shows an "unrecognised publisher" warning; a code-signing certificate would go in secrets later.
+One-time setup: in the repository's **Settings → Secrets and variables → Actions → Variables**, add `ANALYTICS_RELAY` = `https://spinnr.c10ce.com/t.html`. Builds are unsigned for now: Windows shows an "unrecognised publisher" warning, and macOS needs **Open Anyway** in Privacy & Security the first time. A Windows code-signing certificate, or an Apple Developer ID for notarisation, would go in secrets later.
 
 ## Known limits (v1)
 
