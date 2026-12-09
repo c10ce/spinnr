@@ -1,0 +1,80 @@
+# Builds the Windows installers.
+#   - Push a tag like v0.2.0: builds, then creates a *draft* GitHub Release with the installers
+#     attached. Review it on GitHub and click Publish.
+#   - Run it by hand (Actions > Release > Run workflow): builds and keeps the installers as a
+#     workflow artifact, without making a release.
+#
+# Repository settings it uses (Settings > Secrets and variables > Actions > Variables):
+#   ANALYTICS_RELAY  The stats relay page, https://spinnr.c10ce.com/t.html. A variable, not a
+#                    secret: it's public anyway. Leave it unset and builds have no stats option.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      VITE_ANALYTICS_RELAY: ${{ vars.ANALYTICS_RELAY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the app version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart("v")
+          $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($tag -ne $conf -or $tag -ne $pkg) {
+            Write-Error "Tag v$tag doesn't match tauri.conf.json ($conf) and package.json ($pkg). Bump both, commit, then tag."
+            exit 1
+          }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Build and draft the release
+        if: github.ref_type == 'tag'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Spinnr ${{ github.ref_name }}
+          releaseBody: |
+            Download the **-setup.exe** installer below (or the .msi), then run it. Close Spinnr first if it's open; your wheels are kept.
+
+            Windows may say the publisher is unrecognised: choose More info > Run anyway.
+          releaseDraft: true
+          prerelease: false
+
+      - name: Build only
+        if: github.ref_type != 'tag'
+        run: npm run tauri build
+
+      - name: Keep the installers
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: spinnr-installers
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi

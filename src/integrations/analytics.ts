@@ -2,8 +2,8 @@ import type { Bus } from "../core/bus";
 import type { Integration } from "./index";
 import { store } from "../core/store";
 import { inTauri } from "../core/persist";
-import { RELAY_URL, sizeBucket, type AnalyticsEvent } from "./analyticsEvents";
-export { WHAT_IS_SENT } from "./analyticsEvents";
+import { ANALYTICS_AVAILABLE, RELAY_URL, sizeBucket, type AnalyticsEvent } from "./analyticsEvents";
+export { ANALYTICS_AVAILABLE, WHAT_IS_SENT } from "./analyticsEvents";
 
 /**
  * Opt-in, anonymous usage counts sent to Fathom through a relay page on spinnr.c10ce.com.
@@ -16,11 +16,11 @@ export { WHAT_IS_SENT } from "./analyticsEvents";
  * - Only the installed desktop app sends. Development builds and browser tabs log instead.
  * - Offline means dropped: events are never stored to send later.
  */
-const RELAY_ORIGIN = new URL(RELAY_URL).origin;
+const RELAY_ORIGIN = ANALYTICS_AVAILABLE ? new URL(RELAY_URL).origin : "";
 
 type RelayMessage = { type: "open"; path: string } | { type: "event"; name: AnalyticsEvent };
 
-const canSend = inTauri && import.meta.env.PROD;
+const canSend = ANALYTICS_AVAILABLE && inTauri && import.meta.env.PROD;
 
 class Analytics implements Integration {
   id = "analytics";
@@ -33,7 +33,7 @@ class Analytics implements Integration {
   private offs: (() => void)[] = [];
 
   private get enabled(): boolean {
-    return store.state.privacy.analytics === "on";
+    return ANALYTICS_AVAILABLE && store.state.privacy.analytics === "on";
   }
 
   start(bus: Bus): void {

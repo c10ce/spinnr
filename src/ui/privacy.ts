@@ -1,6 +1,6 @@
 import type { AnalyticsChoice } from "../core/types";
 import { store } from "../core/store";
-import { WHAT_IS_SENT } from "../integrations/analytics";
+import { ANALYTICS_AVAILABLE, WHAT_IS_SENT } from "../integrations/analytics";
 import { h } from "./dom";
 
 const choose = (c: AnalyticsChoice) => store.setPrivacy((p) => (p.analytics = c));
@@ -12,7 +12,8 @@ function sentList(): HTMLElement {
 }
 
 /** Settings section: the opt-in toggle and the exact list of what's sent. */
-export function privacySection(): HTMLElement {
+export function privacySection(): HTMLElement | false {
+  if (!ANALYTICS_AVAILABLE) return false; // built without stats: nothing to choose
   const on = store.state.privacy.analytics === "on";
   return h("section", { class: "settings-section" },
     h("h3", {}, "Privacy"),
@@ -30,6 +31,7 @@ export function privacySection(): HTMLElement {
 
 /** One-time card asking whether to share stats; shown until the user picks either option. */
 export function mountPrivacyCard(): void {
+  if (!ANALYTICS_AVAILABLE) return;
   let card: HTMLElement | null = null;
   const render = () => {
     const asking = store.state.privacy.analytics === "ask";

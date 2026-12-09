@@ -1,6 +1,12 @@
 /** What analytics may send. Kept free of browser code so it can be unit-tested. */
 
-export const RELAY_URL = "https://spinnr.c10ce.com/t.html";
+/**
+ * The relay page stats go through, set at build time with VITE_ANALYTICS_RELAY (a GitHub
+ * repository variable for official builds, or .env.local). Empty means stats are built out:
+ * forks and local builds never report into the official Fathom site.
+ */
+export const RELAY_URL: string = (import.meta.env.VITE_ANALYTICS_RELAY ?? "").trim();
+export const ANALYTICS_AVAILABLE = /^https:\/\/[^/]+\/./.test(RELAY_URL);
 
 /** Keep in step with EVENTS in site/t.html. */
 export const EVENTS = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import relayHtml from "../../site/t.html?raw";
-import { EVENTS, RELAY_URL, sizeBucket } from "./analyticsEvents";
+import { ANALYTICS_AVAILABLE, EVENTS, RELAY_URL, sizeBucket } from "./analyticsEvents";
 
 describe("analytics", () => {
   it("groups wheel sizes into ranges", () => {
@@ -19,7 +19,9 @@ describe("analytics", () => {
     expect(html).toContain('data-auto="false"');
   });
 
-  it("relays through spinnr.c10ce.com/t.html", () => {
-    expect(RELAY_URL).toBe("https://spinnr.c10ce.com/t.html");
+  it("is built out unless a relay URL is configured", () => {
+    // Tests run without VITE_ANALYTICS_RELAY, like forks and local builds.
+    expect(RELAY_URL).toBe("");
+    expect(ANALYTICS_AVAILABLE).toBe(false);
   });
 });

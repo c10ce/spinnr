@@ -76,11 +76,28 @@ Anonymous usage stats are **off until the user turns them on** (a first-run card
 
 Nothing else is sent: no wheel names, entries (often chatters' usernames), settings or IDs. Development builds only log what they would send.
 
-Events go to Fathom (site `QZWWJPTK`) through `site/t.html`, served at `https://spinnr.c10ce.com/t.html`. The app loads that page in a hidden cross-origin frame and posts it event names, so Fathom's script never runs in the app's own page. The relay forwards only the events it lists; `src/integrations/analytics.test.ts` checks that list matches the app's.
+Events go to Fathom (site `QZWWJPTK`) through `site/t.html`, served at `https://spinnr.c10ce.com/t.html`. The app only includes stats when built with `VITE_ANALYTICS_RELAY` set to that URL: the `ANALYTICS_RELAY` repository variable for GitHub builds, or `.env.production.local` (git-ignored) for local release builds. Without it there's no stats option at all, so forks and dev builds never report into the official site. The app loads that page in a hidden cross-origin frame and posts it event names, so Fathom's script never runs in the app's own page. The relay forwards only the events it lists; `src/integrations/analytics.test.ts` checks that list matches the app's.
 
 ## Website
 
 `site/` is the static site for spinnr.c10ce.com: `index.html` (docs front page), `t.html` (analytics relay) and `icon.png`. Upload the installer to `site/downloads/` with the name the Download button links to. In Fathom, add `spinnr.c10ce.com` to the site's allowed domains.
+
+## Releasing
+
+GitHub Actions does the builds (`.github/workflows/`):
+
+- **Checks** (`ci.yml`) type-checks and runs the tests on every push to `main` and every pull request.
+- **Release** (`release.yml`) builds the Windows installers.
+
+To publish a version:
+
+1. Bump `version` in both `package.json` and `src-tauri/tauri.conf.json` (the workflow refuses a tag that doesn't match), commit, and push.
+2. Tag and push: `git tag v0.2.0` then `git push origin v0.2.0`.
+3. When the workflow finishes, open the draft release on GitHub, check it, and click **Publish**.
+
+To build installers without releasing, run **Release** by hand from the Actions tab; the installers are attached to the run as an artifact.
+
+One-time setup: in the repository's **Settings → Secrets and variables → Actions → Variables**, add `ANALYTICS_RELAY` = `https://spinnr.c10ce.com/t.html`. Builds are unsigned for now, so Windows shows an "unrecognised publisher" warning; a code-signing certificate would go in secrets later.
 
 ## Known limits (v1)
 
