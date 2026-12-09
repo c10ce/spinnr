@@ -1,0 +1,121 @@
+import type { AppState, Wheel } from "./types";
+import { makeWheel, normalizeWheel } from "./defaults";
+
+const KEY = "spinnr:state";
+const UNDO_LIMIT = 50;
+
+export interface MutateOptions {
+  /** Record an undo snapshot before applying (default true). */
+  undo?: boolean;
+  /**
+   * Structural changes (entries added/removed/reordered, wheel switched)
+   * rebuild the side panel. Non-structural ones (typing a label) only redraw
+   * the wheel, so inputs keep focus.
+   */
+  structural?: boolean;
+}
+
+export type ChangeListener = (structural: boolean) => void;
+
+function initialState(): AppState {
+  const wheel = makeWheel("My first wheel", [
+    "Pizza", "Tacos", "Sushi", "Burgers", "Curry", "Ramen", "Salad", "Pasta",
+  ]);
+  return { version: 1, activeWheelId: wheel.id, wheels: [wheel], ui: { panelOpen: true, tab: "entries" } };
+}
+
+function load(): AppState {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return initialState();
+    const parsed = JSON.parse(raw) as AppState;
+    if (parsed.version !== 1 || !Array.isArray(parsed.wheels) || parsed.wheels.length === 0) {
+      return initialState();
+    }
+    parsed.wheels = parsed.wheels.map(normalizeWheel);
+    if (!parsed.wheels.some((w) => w.id === parsed.activeWheelId)) {
+      parsed.activeWheelId = parsed.wheels[0].id;
+    }
+    parsed.ui = { ...{ panelOpen: true, tab: "entries" as const }, ...(parsed.ui as Partial<AppState["ui"]>) };
+    return parsed;
+  } catch (e) {
+    console.error("Could not load saved state; starting fresh", e);
+    return initialState();
+  }
+}
+
+export class Store {
+  state: AppState = load();
+  private listeners = new Set<ChangeListener>();
+  private undoStack: string[] = [];
+  private saveTimer: number | undefined;
+  private lastSmallEdit = 0;
+
+  get wheel(): Wheel {
+    return this.state.wheels.find((w) => w.id === this.state.activeWheelId) ?? this.state.wheels[0];
+  }
+
+  /** Find a wheel by id or (case-insensitive) name. */
+  findWheel(ref: string | undefined): Wheel | undefined {
+    if (!ref) return this.wheel;
+    const lower = ref.toLowerCase();
+    return this.state.wheels.find((w) => w.id === ref || w.name.toLowerCase() === lower);
+  }
+
+  subscribe(fn: ChangeListener): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  mutate(fn: (s: AppState) => void, opts: MutateOptions = {}): void {
+    const structural = opts.structural ?? true;
+    // Bursts of small edits (typing, dragging a slider) share one undo step.
+    const now = Date.now();
+    const coalesce = !structural && now - this.lastSmallEdit < 1000;
+    this.lastSmallEdit = structural ? 0 : now;
+    if (opts.undo !== false && !coalesce) {
+      this.undoStack.push(JSON.stringify(this.state.wheels));
+      if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
+    }
+    fn(this.state);
+    this.wheel.updatedAt = Date.now();
+    this.changed(structural);
+  }
+
+  /** Mutate UI-only state: no undo snapshot. */
+  setUi(fn: (ui: AppState["ui"]) => void): void {
+    fn(this.state.ui);
+    this.changed(true);
+  }
+
+  get canUndo(): boolean {
+    return this.undoStack.length > 0;
+  }
+
+  undo(): void {
+    const snap = this.undoStack.pop();
+    if (!snap) return;
+    this.state.wheels = JSON.parse(snap);
+    if (!this.state.wheels.some((w) => w.id === this.state.activeWheelId)) {
+      this.state.activeWheelId = this.state.wheels[0].id;
+    }
+    this.changed(true);
+  }
+
+  private changed(structural: boolean): void {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = window.setTimeout(() => this.save(), 250);
+    this.listeners.forEach((fn) => fn(structural));
+  }
+
+  save(): void {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(this.state));
+    } catch (e) {
+      console.error("Save failed", e);
+    }
+  }
+}
+
+export const store = new Store();
+window.addEventListener("beforeunload", () => store.save());
