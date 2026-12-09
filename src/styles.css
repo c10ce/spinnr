@@ -134,5 +134,7 @@ small.error { color: var(--danger); }
 .sb-activity li.bad { color: #ffb3bd; }
 .entry-thumb { width: 26px; height: 26px; object-fit: cover; border-radius: 5px; flex: none; }
 .entry-thumb.image-only { outline: 2px solid var(--accent, #7c6cff); outline-offset: 1px; }
-.entry-details label.inline { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: 13px; }
-.entry-details label.inline input { width: auto; flex: none; margin: 0; }
+.entry-details label.inline { display: flex; flex-direction: row; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--text); }
+.entry-details label.inline .stack { display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
+.entry-details label.inline .stack small { font-size: 12px; }
+.entry-details label.inline input { width: auto; flex: none; margin: 1px 0 0; }

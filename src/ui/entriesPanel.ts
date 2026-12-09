@@ -125,7 +125,7 @@ function entryRow(entry: Entry, themeColor: string): HTMLElement {
         type: "checkbox", checked: !!entry.imageOnly,
         onchange: (e: Event) => set((x) => { if ((e.target as HTMLInputElement).checked) x.imageOnly = true; else delete x.imageOnly; }, true),
       }),
-      h("span", {}, "Image only on the wheel", h("small", { class: "muted" }, " (name still used for the banner, history and Streamer.bot)")),
+      h("span", { class: "stack" }, "Image only on the wheel", h("small", { class: "muted" }, "Name still used for the banner, history, etc.")),
     ),
     h("label", {}, "Win sound",
       soundPicker(entry.winSound, "winner", (ref) => set((x) => { if (ref) x.winSound = ref; else delete x.winSound; }, true),
