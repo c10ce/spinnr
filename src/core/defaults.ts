@@ -76,3 +76,13 @@ export function normalizeWheel(w: Partial<Wheel> & { name?: string }): Wheel {
     updatedAt: w.updatedAt ?? Date.now(),
   };
 }
+
+/** "New wheel", then "New wheel 2", "New wheel 3"… skipping names already taken (case-insensitive). */
+export function uniqueName(base: string, taken: readonly string[]): string {
+  const used = new Set(taken.map((n) => n.trim().toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let i = 2; ; i++) {
+    const name = `${base} ${i}`;
+    if (!used.has(name.toLowerCase())) return name;
+  }
+}

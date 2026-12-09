@@ -1,7 +1,7 @@
 import type { Entry, PanelTab } from "../core/types";
 import { store } from "../core/store";
 import { bus } from "../core/bus";
-import { makeEntry, makeWheel } from "../core/defaults";
+import { makeEntry, makeWheel, uniqueName } from "../core/defaults";
 import { themeOf } from "../core/themes";
 import { activeEntries } from "../wheel/geometry";
 import { WheelView } from "../wheel/WheelView";
@@ -110,9 +110,8 @@ export class App {
   }
 
   private newWheel(): void {
-    const name = prompt("Name for the new wheel:", "New wheel");
-    if (!name) return;
-    const w = makeWheel(name.trim() || "New wheel");
+    // No name prompt: rename it any time under Settings → Wheel.
+    const w = makeWheel(uniqueName("New wheel", store.state.wheels.map((x) => x.name)));
     store.mutate((s) => { s.wheels.push(w); s.activeWheelId = w.id; s.ui.tab = "entries"; });
   }
 

@@ -138,3 +138,4 @@ small.error { color: var(--danger); }
 .entry-details label.inline .stack { display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
 .entry-details label.inline .stack small { font-size: 12px; }
 .entry-details label.inline input { width: auto; flex: none; margin: 1px 0 0; }
+button.danger.armed { background: var(--danger); color: #fff; }

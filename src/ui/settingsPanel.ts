@@ -3,7 +3,7 @@ import { store } from "../core/store";
 import { putAsset } from "../core/assets";
 import { THEMES } from "../core/themes";
 import { audio } from "../audio/audio";
-import { h, pickFile } from "./dom";
+import { h, pickFile, toast } from "./dom";
 import { soundPicker } from "./soundPicker";
 import { overlaySection } from "./overlaySection";
 import { streamerbotSection } from "./streamerbotSection";
@@ -71,16 +71,7 @@ export function settingsPanel(): HTMLElement {
             st.activeWheelId = copy.id;
           }),
         }, "Duplicate"),
-        h("button", {
-          class: "danger", disabled: store.state.wheels.length <= 1,
-          onclick: () => {
-            if (!confirm(`Delete “${wheel.name}”? You can undo with Ctrl+Z.`)) return;
-            store.mutate((st) => {
-              st.wheels = st.wheels.filter((w) => w.id !== wheel.id);
-              st.activeWheelId = st.wheels[0].id;
-            });
-          },
-        }, "Delete wheel"),
+        deleteWheelButton(wheel.id),
       ),
     ),
 
@@ -153,4 +144,32 @@ export function settingsPanel(): HTMLElement {
       field("Winner volume", range(s.sound.winnerVolume, 0, 1, 0.05, (v) => (S().sound.winnerVolume = v), pct)),
     ),
   );
+}
+
+/** Two-step delete instead of a confirm() popup: the first click arms it for a few seconds. */
+function deleteWheelButton(wheelId: string): HTMLElement {
+  let armed: number | undefined;
+  const btn = h("button", {
+    class: "danger", disabled: store.state.wheels.length <= 1,
+    title: "You can undo with Ctrl+Z",
+    onclick: () => {
+      if (armed === undefined) {
+        btn.textContent = "Click again to delete";
+        btn.classList.add("armed");
+        armed = window.setTimeout(() => {
+          armed = undefined;
+          btn.textContent = "Delete wheel";
+          btn.classList.remove("armed");
+        }, 3000);
+        return;
+      }
+      clearTimeout(armed);
+      store.mutate((st) => {
+        st.wheels = st.wheels.filter((w) => w.id !== wheelId);
+        st.activeWheelId = st.wheels[0].id;
+      });
+      toast("Wheel deleted. Ctrl+Z to undo.", 3000);
+    },
+  }, "Delete wheel");
+  return btn;
 }
