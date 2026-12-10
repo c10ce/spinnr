@@ -6,7 +6,8 @@
  * forks and local builds never report into the official Fathom site.
  */
 export const RELAY_URL: string = relayUrl(import.meta.env.VITE_ANALYTICS_RELAY);
-export const ANALYTICS_AVAILABLE = RELAY_URL !== "";
+// The browser demo never has stats: there's no relay page to go through, and no opt-in card.
+export const ANALYTICS_AVAILABLE = RELAY_URL !== "" && !__WEB_DEMO__;
 
 /** The configured relay, or "" (stats off) unless it's a full https:// page URL. */
 export function relayUrl(raw: string | undefined): string {

@@ -82,6 +82,10 @@ Events go to Fathom (site `QZWWJPTK`) through `site/t.html`, served at `https://
 
 `site/` is the static site for spinnr.c10ce.com: `index.html` (docs front page), `t.html` (analytics relay) and `icon.png`. The download links fetch the latest GitHub release and link its files directly (falling back to the releases page), so there's nothing to upload per version. In Fathom, add `spinnr.c10ce.com` to the site's allowed domains.
 
+## Browser demo
+
+`npm run build:web` builds the same app for the browser into `site/app/`, served at spinnr.c10ce.com/app/. The demo leaves out what needs the desktop app (the OBS overlay server, Streamer.bot, the `state.json` saves and usage stats), shows a banner pointing to the desktop app, and keeps wheels in that browser's storage. Rebuild and commit `site/app/` when releasing, so the demo matches the latest version.
+
 ## Releasing
 
 GitHub Actions does the builds (`.github/workflows/`):

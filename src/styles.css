@@ -147,3 +147,18 @@ button.danger.armed, button.danger.armed:hover:not(:disabled) { background: #c62
 .privacy-card .row { gap: 8px; }
 .privacy-card .row button { flex: 1; }
 .sb-activity[hidden] { display: none; }
+
+/* Browser demo (npm run build:web): a slim bar above the app. */
+html.web-demo body { display: flex; flex-direction: column; }
+html.web-demo #app { flex: 1; min-height: 0; height: auto; }
+.demo-banner {
+  display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+  padding: 6px 14px; font-size: 13px; line-height: 1.4;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.demo-banner .btn, .settings-section a.btn {
+  display: inline-block; padding: 4px 10px; border-radius: 6px; text-decoration: none; white-space: nowrap;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 600; font-size: 13px;
+}
+.settings-section a.btn { align-self: flex-start; margin-top: 6px; }

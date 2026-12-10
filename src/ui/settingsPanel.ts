@@ -8,6 +8,7 @@ import { soundPicker } from "./soundPicker";
 import { overlaySection } from "./overlaySection";
 import { streamerbotSection } from "./streamerbotSection";
 import { privacySection } from "./privacy";
+import { desktopOnlySection } from "./webDemo";
 
 const S = () => store.wheel.settings;
 /** Settings edits redraw the wheel but don't rebuild the panel (keeps sliders smooth). */
@@ -128,8 +129,7 @@ export function settingsPanel(): HTMLElement {
       )),
     ),
 
-    overlaySection(),
-    streamerbotSection(),
+    ...(__WEB_DEMO__ ? [desktopOnlySection()] : [overlaySection(), streamerbotSection()]),
     privacySection(),
 
     section("Sound",
